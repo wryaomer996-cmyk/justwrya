@@ -82,7 +82,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Sync & Cloud Backup Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Cloud className="w-5 h-5 text-blue-700" />
@@ -158,7 +158,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-paper dark:bg-slate-900 text-slate-700 dark:text-slate-200"
               >
                 {t.common.cancel}
               </button>
@@ -181,7 +181,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Store, Currency, Warranty, Loyalty, Language & Theme */}
       <form
         onSubmit={handleSave}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
+        className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -192,7 +192,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="text"
               value={form.storeName}
               onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
           </div>
           <div>
@@ -203,7 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="text"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
           </div>
           <div className="sm:col-span-2">
@@ -214,7 +214,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="text"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
           </div>
           <div className="sm:col-span-2">
@@ -231,7 +231,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               value={form.publicTrackingUrl || ''}
               onChange={(e) => setForm({ ...form, publicTrackingUrl: e.target.value })}
               placeholder={t.track.configuredUrlPlaceholder}
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               {t.track.configuredUrlHint}
@@ -247,7 +247,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <select
               value={form.currency}
               onChange={(e) => setForm({ ...form, currency: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             >
               <option value="$">USD ($)</option>
               <option value="IQD ">IQD</option>
@@ -265,7 +265,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               max={100}
               value={form.taxRate}
               onChange={(e) => setForm({ ...form, taxRate: Number(e.target.value) || 0 })}
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
           </div>
           <div>
@@ -275,7 +275,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <select
               value={form.language}
               onChange={(e) => setForm({ ...form, language: e.target.value as LanguageCode })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             >
               <option value="ckb">کوردی سۆرانی (RTL)</option>
               <option value="en">English (LTR)</option>
@@ -289,7 +289,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <select
               value={form.theme}
               onChange={(e) => setForm({ ...form, theme: e.target.value as ThemeMode })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             >
               <option value="light">{t.common.lightMode}</option>
               <option value="dark">{t.common.darkMode}</option>
@@ -309,36 +309,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 setForm({ ...form, defaultWarrantyDays: Number(e.target.value) || 0 })
               }
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-              Loyalty Spend per Point ({form.currency})
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={form.amountPerPointUnit}
-              onChange={(e) =>
-                setForm({ ...form, amountPerPointUnit: Number(e.target.value) || 10 })
-              }
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-              Redeem Value per Point ({form.currency})
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              min={0}
-              value={form.pointRedeemValue}
-              onChange={(e) =>
-                setForm({ ...form, pointRedeemValue: Number(e.target.value) || 0.5 })
-              }
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
           </div>
         </div>

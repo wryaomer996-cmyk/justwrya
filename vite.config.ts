@@ -22,8 +22,8 @@ export default defineConfig(() => {
           name: 'KurdMobile Pro ERP',
           short_name: 'KurdMobile',
           description: 'Complete Mobile Shop ERP for Repairs, Software, POS, Inventory, and Multi-Branch Accounting.',
-          theme_color: '#1d4ed8',
-          background_color: '#f8fafc',
+          theme_color: '#28575c',
+          background_color: '#e2e8e5',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -51,6 +51,9 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
         },
         devOptions: {
           enabled: true,

@@ -11,14 +11,17 @@ import {
   buildSalePayload,
   buildShiftPayload,
   buildSoftwarePayload,
+  buildSoftwarePublicTrackingSyncPayload,
   buildSupplierPayload,
   buildWarrantyPayload,
   computeShiftExpectedBalance,
   enqueueMutation,
   filterSyncedQueue,
   formatRepairNumber,
+  formatSoftwareOrderNumber,
   getShopDocIdForUser,
   isBootstrappedOwnerEmail,
+  isFirestoreOfflineError,
   reconcileCollection,
   shouldAttachShopSubcollections,
 } from './syncQueue';
@@ -416,5 +419,89 @@ test('buildPublicTrackingSyncPayload guarantees non-empty Firestore rule fields'
     status: 'Completed',
     expectedDeliveryDate: 'TBD',
     branchName: 'Main Branch',
+    orderType: 'repair',
   });
+});
+
+test('formatSoftwareOrderNumber adds tenant suffix for non-owner users to avoid publicTracking collisions', () => {
+  assert.equal(
+    formatSoftwareOrderNumber('2026', 301, { uid: 'ownerUid123', email: 'brwaomar08@gmail.com' }),
+    'SW-2026-301',
+  );
+  assert.equal(formatSoftwareOrderNumber('2026', 301, null), 'SW-2026-301');
+  assert.equal(
+    formatSoftwareOrderNumber('2026', 301, {
+      uid: 'N1pEDgZFRRPgHpmBd4NieOn7GCk2',
+      email: 'wrya.00056305@gmail.com',
+    }),
+    'SW-2026-301-N1PE',
+  );
+});
+
+test('buildSoftwarePublicTrackingSyncPayload sets defaults, orderType software, and excludes PII', () => {
+  const payload = buildSoftwarePublicTrackingSyncPayload(
+    {
+      orderNumber: ' SW-2026-301 ',
+      deviceBrand: '',
+      deviceModel: '   ',
+      completionStatus: 'Pending',
+      customerName: 'Karwan Ali',
+      customerPhone: '07509876543',
+      sellingPrice: 20,
+    } as SoftwareOrder,
+    '',
+  );
+  assert.deepEqual(payload, {
+    repairNumber: 'SW-2026-301',
+    deviceBrand: 'Mobile',
+    deviceModel: 'Device',
+    status: 'Pending',
+    expectedDeliveryDate: 'TBD',
+    branchName: 'Main Branch',
+    orderType: 'software',
+  });
+  assert.equal('customerName' in payload, false);
+  assert.equal('customerPhone' in payload, false);
+  assert.equal('sellingPrice' in payload, false);
+});
+
+test('isFirestoreOfflineError detects offline/unavailable errors without masking permission or quota errors', () => {
+  assert.equal(
+    isFirestoreOfflineError({ code: 'unavailable', message: 'Failed to get document because the client is offline.' }),
+    true,
+  );
+  assert.equal(
+    isFirestoreOfflineError({ code: 'firestore/unavailable', message: 'The operation was aborted.' }),
+    true,
+  );
+  assert.equal(
+    isFirestoreOfflineError(new Error('Failed to get document because the client is offline.')),
+    true,
+  );
+  assert.equal(
+    isFirestoreOfflineError(new Error('Could not reach Cloud Firestore backend.')),
+    true,
+  );
+  assert.equal(
+    isFirestoreOfflineError(new Error('TypeError: Failed to fetch')),
+    true,
+  );
+  assert.equal(
+    isFirestoreOfflineError({ code: 'permission-denied', message: 'Missing or insufficient permissions.' }),
+    false,
+  );
+  assert.equal(
+    isFirestoreOfflineError({ code: 'permission-denied', message: 'client is offline' }),
+    false,
+  );
+  assert.equal(
+    isFirestoreOfflineError({ code: 'resource-exhausted', message: 'Quota exceeded.' }),
+    false,
+  );
+  assert.equal(
+    isFirestoreOfflineError({ code: 'invalid-argument', message: 'Invalid field' }),
+    false,
+  );
+  assert.equal(isFirestoreOfflineError(null), false);
+  assert.equal(isFirestoreOfflineError(undefined), false);
 });

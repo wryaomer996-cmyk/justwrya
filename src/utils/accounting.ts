@@ -1,5 +1,6 @@
 import type {
   ERPState,
+  ExpenseRecord,
   InventoryItem,
   RepairOrder,
   SaleLineItem,
@@ -151,12 +152,140 @@ export function computeSaleNetTotals(sale: SaleOrder): {
 export function computeRepairMetrics(repair: RepairOrder): {
   remainingBalance: number;
   netProfit: number;
+  totalCost: number;
+  marginPercent: number;
 } {
   const remainingBalance = roundMoney(Math.max(0, repair.servicePrice - repair.paidAmount));
-  const netProfit = roundMoney(
-    repair.servicePrice - repair.partsCost - repair.repairExpense - repair.technicianCommission,
+  const totalCost = roundMoney(
+    repair.partsCost + repair.repairExpense + repair.technicianCommission,
   );
-  return { remainingBalance, netProfit };
+  const netProfit = roundMoney(repair.servicePrice - totalCost);
+  const marginPercent =
+    repair.servicePrice > 0 ? roundMoney((netProfit / repair.servicePrice) * 100) : 0;
+  return { remainingBalance, netProfit, totalCost, marginPercent };
+}
+
+export type RepairProfitPeriod = 'today' | 'month' | 'all';
+
+export interface RepairProfitSummary {
+  count: number;
+  revenue: number;
+  collected: number;
+  remaining: number;
+  partsCost: number;
+  directExpenses: number;
+  deptExpenses: number;
+  commissions: number;
+  totalCosts: number;
+  netProfit: number;
+  marginPercent: number;
+}
+
+export function formatSignedCurrency(amount: number, currency: string, showPlus = false): string {
+  const rounded = roundMoney(amount);
+  const abs = Math.abs(rounded).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (rounded < 0) return `-${currency}${abs}`;
+  if (showPlus && rounded > 0) return `+${currency}${abs}`;
+  return `${currency}${abs}`;
+}
+
+export function computeRepairProfitSummary(
+  repairs: RepairOrder[],
+  expenses: Pick<ExpenseRecord, 'date' | 'amount' | 'department'>[],
+  period: RepairProfitPeriod,
+  referenceNowIso: string = new Date().toISOString(),
+): RepairProfitSummary {
+  const matches = (isoOrDate: string) => {
+    if (period === 'today') return sameDay(isoOrDate, referenceNowIso);
+    if (period === 'month') return sameMonth(isoOrDate, referenceNowIso);
+    return true;
+  };
+
+  const scopedRepairs = repairs.filter((r) => matches(r.createdAt || ''));
+  const scopedDeptExpenses = expenses.filter(
+    (e) => e.department === 'Repair' && matches(e.date || ''),
+  );
+
+  const revenue = roundMoney(scopedRepairs.reduce((s, r) => s + r.servicePrice, 0));
+  const collected = roundMoney(scopedRepairs.reduce((s, r) => s + r.paidAmount, 0));
+  const remaining = roundMoney(
+    scopedRepairs.reduce((s, r) => s + Math.max(0, r.servicePrice - r.paidAmount), 0),
+  );
+  const partsCost = roundMoney(scopedRepairs.reduce((s, r) => s + r.partsCost, 0));
+  const directExpenses = roundMoney(scopedRepairs.reduce((s, r) => s + r.repairExpense, 0));
+  const deptExpenses = roundMoney(scopedDeptExpenses.reduce((s, e) => s + e.amount, 0));
+  const commissions = roundMoney(scopedRepairs.reduce((s, r) => s + r.technicianCommission, 0));
+  const totalCosts = roundMoney(partsCost + directExpenses + deptExpenses + commissions);
+  const netProfit = roundMoney(revenue - totalCosts);
+  const marginPercent = revenue > 0 ? roundMoney((netProfit / revenue) * 100) : 0;
+
+  return {
+    count: scopedRepairs.length,
+    revenue,
+    collected,
+    remaining,
+    partsCost,
+    directExpenses,
+    deptExpenses,
+    commissions,
+    totalCosts,
+    netProfit,
+    marginPercent,
+  };
+}
+
+export interface ExpenseSummary {
+  count: number;
+  total: number;
+  shared: number;
+  repair: number;
+  software: number;
+  accessories: number;
+}
+
+export function computeExpenseSummary(
+  expenses: Pick<ExpenseRecord, 'date' | 'createdAt' | 'amount' | 'department'>[],
+  period: RepairProfitPeriod,
+  referenceNowIso: string = new Date().toISOString(),
+): ExpenseSummary {
+  const matches = (dateStr: string) => {
+    if (period === 'today') return sameDay(dateStr, referenceNowIso);
+    if (period === 'month') return sameMonth(dateStr, referenceNowIso);
+    return true;
+  };
+
+  let count = 0;
+  let shared = 0;
+  let repair = 0;
+  let software = 0;
+  let accessories = 0;
+
+  for (const ex of expenses) {
+    const refDate = ex.date || ex.createdAt || '';
+    if (!matches(refDate)) continue;
+    count += 1;
+    if (ex.department === 'Repair') repair += ex.amount;
+    else if (ex.department === 'Software') software += ex.amount;
+    else if (ex.department === 'Accessories') accessories += ex.amount;
+    else shared += ex.amount;
+  }
+
+  shared = roundMoney(shared);
+  repair = roundMoney(repair);
+  software = roundMoney(software);
+  accessories = roundMoney(accessories);
+
+  return {
+    count,
+    total: roundMoney(shared + repair + software + accessories),
+    shared,
+    repair,
+    software,
+    accessories,
+  };
 }
 
 export function computeSoftwareMetrics(order: SoftwareOrder): {

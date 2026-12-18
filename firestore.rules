@@ -273,14 +273,15 @@ service cloud.firestore {
 
     function isValidPublicTracking(data) {
       return data.keys().hasAll(['ownerUid', 'repairNumber', 'deviceBrand', 'deviceModel', 'status', 'expectedDeliveryDate', 'branchName', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'repairNumber', 'deviceBrand', 'deviceModel', 'status', 'expectedDeliveryDate', 'branchName', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'repairNumber', 'deviceBrand', 'deviceModel', 'status', 'expectedDeliveryDate', 'branchName', 'orderType', 'updatedAt'])
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && isValidId(data.repairNumber)
         && data.deviceBrand is string && data.deviceBrand.size() >= 1 && data.deviceBrand.size() <= 60
         && data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 80
-        && data.status is string && data.status in ['Received', 'Diagnosing', 'In Progress', 'Waiting for Parts', 'Completed', 'Delivered']
+        && data.status is string && data.status in ['Pending', 'Received', 'Diagnosing', 'In Progress', 'Waiting for Parts', 'Completed', 'Delivered']
         && data.expectedDeliveryDate is string && data.expectedDeliveryDate.size() <= 32
         && data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 100
+        && (!('orderType' in data) || (data.orderType is string && data.orderType.size() <= 16 && data.orderType in ['repair', 'software']))
         && data.updatedAt is timestamp;
     }
 
@@ -302,7 +303,7 @@ service cloud.firestore {
         && incoming().ownerUid == existing().ownerUid
         && incoming().repairNumber == existing().repairNumber
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'expectedDeliveryDate', 'deviceBrand', 'deviceModel', 'branchName', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'expectedDeliveryDate', 'deviceBrand', 'deviceModel', 'branchName', 'orderType', 'updatedAt']);
       allow delete: if isSignedIn() && isValidId(trackingCode) && (isAdmin() || (resource != null && existing().ownerUid == request.auth.uid));
     }
 

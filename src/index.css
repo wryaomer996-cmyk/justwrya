@@ -1,16 +1,148 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* Soft off-white paper card surface (low glare for light mode) */
+  --color-paper: #eef2f0;
+
+  /* Calm Sage-Stone neutral scale (light canvas #e2e8e5, dark canvas #141b19, dark card #1c2522) */
+  --color-slate-50: #e2e8e5;
+  --color-slate-100: #d9e1dd;
+  --color-slate-200: #c4cfca;
+  --color-slate-300: #aab8b2;
+  --color-slate-400: #6b7c75;
+  --color-slate-500: #4b5c56;
+  --color-slate-600: #384742;
+  --color-slate-700: #313f3a;
+  --color-slate-800: #26332f;
+  --color-slate-900: #1c2522;
+  --color-slate-950: #141b19;
+
+  /* Calm Muted Slate-Teal primary accent (replacing electric blue) */
+  --color-blue-50: #e3eceb;
+  --color-blue-100: #cadbd9;
+  --color-blue-200: #a3bfbc;
+  --color-blue-300: #7ca3a0;
+  --color-blue-400: #73adae;
+  --color-blue-500: #3d7b80;
+  --color-blue-600: #32686d;
+  --color-blue-700: #28575c;
+  --color-blue-800: #20464a;
+  --color-blue-900: #183639;
+  --color-blue-950: #112628;
+
+  /* Calm Botanical Sage-Green (profit / completed) */
+  --color-emerald-50: #e5efe8;
+  --color-emerald-100: #cde0d3;
+  --color-emerald-200: #a6c9b2;
+  --color-emerald-300: #7faf90;
+  --color-emerald-400: #6fb087;
+  --color-emerald-500: #3d845a;
+  --color-emerald-600: #316e4a;
+  --color-emerald-700: #26583b;
+  --color-emerald-800: #1e462f;
+  --color-emerald-900: #173624;
+  --color-emerald-950: #102418;
+
+  /* Muted Warm Ochre (pending / warnings) */
+  --color-amber-50: #f2ece0;
+  --color-amber-100: #e5dac1;
+  --color-amber-200: #d1bd90;
+  --color-amber-300: #bfa265;
+  --color-amber-400: #cfa85c;
+  --color-amber-500: #a67b2d;
+  --color-amber-600: #8a6421;
+  --color-amber-700: #704f18;
+  --color-amber-800: #593e13;
+  --color-amber-900: #442f0f;
+  --color-amber-950: #2e1f0a;
+
+  /* Soft Dusty Terracotta-Rose (expenses / debts / loss) */
+  --color-rose-50: #f2e7e6;
+  --color-rose-100: #e6d0ce;
+  --color-rose-200: #d3adab;
+  --color-rose-300: #bd8885;
+  --color-rose-400: #d48c88;
+  --color-rose-500: #a85550;
+  --color-rose-600: #8f4440;
+  --color-rose-700: #753532;
+  --color-rose-800: #5d2927;
+  --color-rose-900: #471f1e;
+  --color-rose-950: #301514;
+}
+
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    color-scheme: light;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+
+    /* Distinct Midnight Dusk-Navy palette for dark mode (zero green tint) */
+    --color-slate-50: #edf0f7;
+    --color-slate-100: #dee4f0;
+    --color-slate-200: #cad3e6;
+    --color-slate-300: #b2bdd4;
+    --color-slate-400: #93a0bc;
+    --color-slate-500: #667596;
+    --color-slate-600: #465373;
+    --color-slate-700: #353f59;
+    --color-slate-800: #272e42;
+    --color-slate-900: #1e2433;
+    --color-slate-950: #151924;
+
+    /* Calm Steel-Indigo accent for dark mode */
+    --color-blue-950: #1c2438;
+    --color-blue-900: #25324e;
+    --color-blue-800: #344a75;
+    --color-blue-700: #3f5d91;
+    --color-blue-600: #4b6da8;
+    --color-blue-500: #5c80bd;
+    --color-blue-400: #89a9e0;
+    --color-blue-300: #a8c0ea;
+
+    /* Harmonized calm semantic accents on Midnight Navy */
+    --color-emerald-950: #142824;
+    --color-emerald-900: #1a352f;
+    --color-emerald-400: #70bfa0;
+
+    --color-amber-950: #2d2316;
+    --color-amber-900: #3d2e1b;
+    --color-amber-400: #dfb66e;
+
+    --color-rose-950: #2f1b24;
+    --color-rose-900: #422431;
+    --color-rose-400: #e092a3;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
   }
+
+  .dark body {
+    background-color: var(--color-slate-950);
+    color: var(--color-slate-100);
+  }
+}
+
+/* Lift dark muted/secondary text for comfortable AA legibility on Midnight Navy surfaces */
+.dark .dark\:text-slate-400,
+.dark .text-slate-500:not([class*="dark:text-"]),
+.dark .text-slate-400:not([class*="dark:text-"]) {
+  color: #95a2bd;
+}
+
+.dark .text-slate-600:not([class*="dark:text-"]) {
+  color: #b5c0d6;
 }
 
 .tabular-nums {

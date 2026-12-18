@@ -1,11 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Info, Pencil, Plus, Printer, QrCode, Search, Tag, Wrench } from 'lucide-react';
-import type { ERPState, LanguageCode, RepairOrder, RepairStatus } from '../types/erp';
+import { Check, Copy, Info, Pencil, Plus, QrCode, Search, Tag, Wrench } from 'lucide-react';
+import type { ERPState, LanguageCode, RepairOrder, RepairStatus, RolePermissions } from '../types/erp';
 import { TRANSLATIONS } from '../i18n/translations';
-import { computeRepairMetrics, roundMoney } from '../utils/accounting';
-import { buildPublicTrackingUrl, isGenericDeviceLabel } from '../utils/trackingUrl';
+import {
+  computeRepairMetrics,
+  computeRepairProfitSummary,
+  formatSignedCurrency,
+  roundMoney,
+  type RepairProfitPeriod,
+} from '../utils/accounting';
+import {
+  buildPublicTrackingUrl,
+  isGenericDeviceLabel,
+  normalizeRepairStatus,
+  normalizeSoftwareStatus,
+} from '../utils/trackingUrl';
 import { QrCodeImage } from './QrAndBarcode';
 import { PhoneStickerModal, type PhoneStickerData } from './PhoneStickerModal';
+import { RepairProfitSummaryCard, type RepairProfitSummaryLabels } from './RepairProfitSummaryCard';
 
 const REPAIR_COPY: Record<
   LanguageCode,
@@ -38,6 +50,24 @@ const REPAIR_COPY: Record<
     signInNoticeTitle: string;
     signInNoticeBody: string;
     stickerBtn: string;
+    costOptionalLabel: string;
+    costPlaceholder: string;
+    invalidCost: string;
+    estimatedProfit: string;
+    estimatedLoss: string;
+    priceAndCostCol: string;
+    profitCol: string;
+    costLabel: string;
+    addCostHint: string;
+    loss: string;
+    margin: string;
+    filteredTotal: string;
+    externalExpenseLabel: string;
+    liveBreakdownTitle: string;
+    stockParts: string;
+    newPartTag: string;
+    techCommission: string;
+    profitSummary: RepairProfitSummaryLabels;
   }
 > = {
   ckb: {
@@ -70,6 +100,47 @@ const REPAIR_COPY: Record<
     signInNoticeBody:
       'ئێستا بە هەژماری Google نەچوویتەتە ژوورەوە. بۆ ئەوەی کاتێک دۆخ دەگۆڕیت بۆ «تەواوبووە» ڕاستەوخۆ لەسەر مۆبایلی کڕیار دەربکەوێت، لە سەرەوە بە Google بچۆژوورەوە.',
     stickerBtn: 'ستیکەر',
+    costOptionalLabel: 'تێچوو / پارچە (ئارەزوومەندانە)',
+    costPlaceholder: '0',
+    invalidCost: 'تکایە تێچوویەکی دروست بنووسە.',
+    estimatedProfit: 'قازانجی پێشبینیکراو',
+    estimatedLoss: 'زیانی پێشبینیکراو',
+    priceAndCostCol: 'نرخ / تێچوو',
+    profitCol: 'قازانجی سافی',
+    costLabel: 'تێچوو',
+    addCostHint: '+ تێچوو',
+    loss: 'زیان',
+    margin: 'ڕێژەی قازانج',
+    filteredTotal: 'کۆی گشتی',
+    externalExpenseLabel: 'خەرجی / پارچەی دەرەکی',
+    liveBreakdownTitle: 'شیکاری قازانجی ئەم داواکارییە',
+    stockParts: 'پارچەی کۆگا',
+    newPartTag: 'نوێ',
+    techCommission: 'کۆمیسیۆنی تەکنیکیار',
+    profitSummary: {
+      title: 'پوختەی قازانجی چاککردنەوە',
+      formula: 'داهات − (پارچە + خەرجی + کۆمیسیۆن) = قازانجی سافی',
+      periodToday: 'ئەمڕۆ',
+      periodMonth: 'ئەم مانگە',
+      periodAll: 'هەمووی',
+      totalRevenue: 'کۆی داهات',
+      totalCosts: 'کۆی تێچووەکان',
+      unpaidRemaining: 'پارەی ماوە',
+      netProfit: 'قازانجی سافی',
+      netLoss: 'زیانی سافی',
+      loss: 'زیان',
+      ordersUnit: 'داواکاری',
+      collected: 'وەرگیراو',
+      allCollected: 'هەمووی وەرگیراوە',
+      parts: 'پارچە',
+      expenses: 'خەرجی',
+      deptExpenses: 'خەرجی بەش',
+      commission: 'کۆمیسیۆن',
+      margin: 'ڕێژەی قازانج',
+      costTip: 'بۆ دەرکردنی قازانجی ورد، لە کاتی تۆمارکردن یان «دەستکاری» تێچووی پارچە و خەرجی بنووسە.',
+      revenue: 'داهات',
+      noRepairOrders: 'هیچ داواکارییەکی چاککردنەوە لەم ماوەیەدا نییە.',
+    },
   },
   en: {
     all: 'All',
@@ -101,6 +172,47 @@ const REPAIR_COPY: Record<
     signInNoticeBody:
       'You are not signed in with Google. Sign in from the top bar so status updates (such as Completed) appear immediately on the customer’s phone when they scan the QR code.',
     stickerBtn: 'Sticker',
+    costOptionalLabel: 'Cost / Part (optional)',
+    costPlaceholder: '0',
+    invalidCost: 'Please enter a valid cost.',
+    estimatedProfit: 'Estimated Profit',
+    estimatedLoss: 'Estimated Loss',
+    priceAndCostCol: 'Price / Cost',
+    profitCol: 'Net Profit',
+    costLabel: 'Cost',
+    addCostHint: '+ Cost',
+    loss: 'Loss',
+    margin: 'Margin',
+    filteredTotal: 'Total',
+    externalExpenseLabel: 'Expense / External Part',
+    liveBreakdownTitle: 'Live Profit Breakdown',
+    stockParts: 'Stock Parts',
+    newPartTag: 'new',
+    techCommission: 'Technician Commission',
+    profitSummary: {
+      title: 'Repair Profit Summary',
+      formula: 'Revenue − (Parts + Expenses + Commission) = Net Profit',
+      periodToday: 'Today',
+      periodMonth: 'This Month',
+      periodAll: 'All Time',
+      totalRevenue: 'Total Revenue',
+      totalCosts: 'Total Costs',
+      unpaidRemaining: 'Remaining',
+      netProfit: 'Net Profit',
+      netLoss: 'Net Loss',
+      loss: 'Loss',
+      ordersUnit: 'orders',
+      collected: 'Collected',
+      allCollected: 'Fully collected',
+      parts: 'Parts',
+      expenses: 'Expenses',
+      deptExpenses: 'Dept. exp',
+      commission: 'Commission',
+      margin: 'Margin',
+      costTip: 'Enter part cost or expense when creating or editing a repair for accurate profit.',
+      revenue: 'Revenue',
+      noRepairOrders: 'No repair orders recorded in this period.',
+    },
   },
   ar: {
     all: 'الكل',
@@ -132,21 +244,64 @@ const REPAIR_COPY: Record<
     signInNoticeBody:
       'أنت غير مسجل الدخول بحساب Google. سجّل الدخول من الأعلى حتى تظهر تحديثات الحالة (مثل مكتمل) فوراً على هاتف العميل عند مسح الرمز.',
     stickerBtn: 'ملصق',
+    costOptionalLabel: 'التكلفة / القطعة (اختياري)',
+    costPlaceholder: '0',
+    invalidCost: 'يرجى إدخال تكلفة صحيحة.',
+    estimatedProfit: 'الربح المتوقع',
+    estimatedLoss: 'الخسارة المتوقعة',
+    priceAndCostCol: 'السعر / التكلفة',
+    profitCol: 'صافي الربح',
+    costLabel: 'التكلفة',
+    addCostHint: '+ تكلفة',
+    loss: 'خسارة',
+    margin: 'الهامش',
+    filteredTotal: 'الإجمالي',
+    externalExpenseLabel: 'المصروف / قطعة خارجية',
+    liveBreakdownTitle: 'تفصيل ربح هذا الطلب',
+    stockParts: 'قطع المخزون',
+    newPartTag: 'جديد',
+    techCommission: 'عمولة الفني',
+    profitSummary: {
+      title: 'ملخص أرباح الصيانة',
+      formula: 'الإيراد − (القطع + المصاريف + العمولة) = صافي الربح',
+      periodToday: 'اليوم',
+      periodMonth: 'هذا الشهر',
+      periodAll: 'الكل',
+      totalRevenue: 'إجمالي الإيراد',
+      totalCosts: 'إجمالي التكاليف',
+      unpaidRemaining: 'المبلغ المتبقي',
+      netProfit: 'صافي الربح',
+      netLoss: 'صافي الخسارة',
+      loss: 'خسارة',
+      ordersUnit: 'طلب',
+      collected: 'المحصّل',
+      allCollected: 'تم التحصيل بالكامل',
+      parts: 'القطع',
+      expenses: 'المصاريف',
+      deptExpenses: 'مصاريف القسم',
+      commission: 'العمولة',
+      margin: 'الهامش',
+      costTip: 'أدخل تكلفة القطعة أو المصروف عند الإنشاء أو التعديل لحساب الربح بدقة.',
+      revenue: 'الإيراد',
+      noRepairOrders: 'لا توجد طلبات صيانة في هذه الفترة.',
+    },
   },
 };
 
-const REPAIR_STATUSES: RepairStatus[] = [
-  'Received',
-  'Diagnosing',
-  'In Progress',
-  'Waiting for Parts',
-  'Completed',
-  'Delivered',
-];
+const REPAIR_STATUSES: RepairStatus[] = ['Received', 'Completed'];
+
+function getLocalTodayIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 interface RepairsViewProps {
   state: ERPState;
   isSignedIn?: boolean;
+  permissions?: RolePermissions;
   onCreateRepair: (payload: {
     customerId?: string;
     customerName: string;
@@ -189,6 +344,7 @@ interface RepairsViewProps {
 export const RepairsView: React.FC<RepairsViewProps> = ({
   state,
   isSignedIn = false,
+  permissions,
   onCreateRepair,
   onUpdateStatus,
   onUpdateRepairDetails,
@@ -198,6 +354,8 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
   const t = TRANSLATIONS[lang];
   const copy = REPAIR_COPY[lang];
   const cur = state.settings.currency;
+  const canViewProfits = permissions ? permissions.viewProfits : true;
+  const [profitPeriod, setProfitPeriod] = useState<RepairProfitPeriod>('all');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [showCreate, setShowCreate] = useState(false);
@@ -209,8 +367,6 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
   const [editOrder, setEditOrder] = useState<RepairOrder | null>(null);
   const [editTechId, setEditTechId] = useState('');
   const [editDesc, setEditDesc] = useState('');
-  const [editPartId, setEditPartId] = useState('');
-  const [editPartQty, setEditPartQty] = useState(1);
   const [editExpense, setEditExpense] = useState('0');
   const [editPrice, setEditPrice] = useState('0');
   const [editDate, setEditDate] = useState('');
@@ -219,10 +375,11 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
   const [formError, setFormError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Simplified 4-field form state
+  // Simplified 4-field form state (+ optional cost/part expense)
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [servicePrice, setServicePrice] = useState('');
+  const [repairExpense, setRepairExpense] = useState('');
   const [problemDescription, setProblemDescription] = useState('');
 
   const receiptOrder = useMemo(() => {
@@ -230,11 +387,26 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
     return state.repairs.find((r) => r.id === receiptOrderId) || fallbackReceipt;
   }, [receiptOrderId, state.repairs, fallbackReceipt]);
 
+  const branchRepairs = useMemo(
+    () =>
+      state.activeBranchId === 'ALL'
+        ? state.repairs
+        : state.repairs.filter((r) => r.branchId === state.activeBranchId),
+    [state.repairs, state.activeBranchId],
+  );
+
+  const profitSummary = useMemo(() => {
+    const branchExpenses =
+      state.activeBranchId === 'ALL'
+        ? state.expenses
+        : state.expenses.filter((e) => e.branchId === state.activeBranchId);
+    return computeRepairProfitSummary(branchRepairs, branchExpenses, profitPeriod);
+  }, [branchRepairs, state.expenses, state.activeBranchId, profitPeriod]);
+
   const filteredRepairs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return state.repairs.filter((r) => {
-      if (state.activeBranchId !== 'ALL' && r.branchId !== state.activeBranchId) return false;
-      if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+    return branchRepairs.filter((r) => {
+      if (statusFilter !== 'ALL' && normalizeRepairStatus(r.status) !== statusFilter) return false;
       if (!q) return true;
       return (
         r.repairNumber.toLowerCase().includes(q) ||
@@ -246,7 +418,37 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
         r.imei.toLowerCase().includes(q)
       );
     });
-  }, [state.repairs, state.activeBranchId, statusFilter, search]);
+  }, [branchRepairs, statusFilter, search]);
+
+  const filteredTotals = useMemo(() => {
+    return filteredRepairs.reduce(
+      (acc, order) => {
+        const m = computeRepairMetrics(order);
+        acc.price = roundMoney(acc.price + order.servicePrice);
+        acc.cost = roundMoney(acc.cost + m.totalCost);
+        acc.profit = roundMoney(acc.profit + m.netProfit);
+        acc.remaining = roundMoney(acc.remaining + m.remainingBalance);
+        return acc;
+      },
+      { price: 0, cost: 0, profit: 0, remaining: 0 },
+    );
+  }, [filteredRepairs]);
+
+  const openEditModal = (order: RepairOrder) => {
+    setEditError('');
+    setEditOrder(order);
+    setEditTechId(order.technicianId);
+    setEditDesc(order.repairDescription);
+    setEditExpense(String(order.repairExpense));
+    setEditPrice(String(order.servicePrice));
+    const existingDate = (order.expectedDeliveryDate || '').trim();
+    const resolvedDate =
+      existingDate && existingDate !== 'TBD'
+        ? existingDate.slice(0, 10)
+        : (order.createdAt || '').slice(0, 10) || getLocalTodayIso();
+    setEditDate(resolvedDate);
+    setEditWarrantyDays(String(order.warrantyDays));
+  };
 
   const openReceipt = (order: RepairOrder) => {
     setFallbackReceipt(order);
@@ -273,6 +475,12 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       setFormError(copy.invalidPrice);
       return;
     }
+    const rawExpense = repairExpense.trim();
+    const expense = rawExpense === '' ? 0 : Number(rawExpense);
+    if (Number.isNaN(expense) || expense < 0) {
+      setFormError(copy.invalidCost);
+      return;
+    }
 
     const resolvedBranchId =
       state.activeBranchId === 'ALL'
@@ -297,10 +505,10 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       technicianId: resolvedTechId,
       repairDescription: '',
       partQty: 1,
-      repairExpense: 0,
+      repairExpense: roundMoney(expense),
       servicePrice: roundMoney(price),
       advancePayment: 0,
-      expectedDeliveryDate: '',
+      expectedDeliveryDate: getLocalTodayIso(),
       warrantyDays: 0,
     });
 
@@ -312,6 +520,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
     setCustomerName('');
     setCustomerPhone('');
     setServicePrice('');
+    setRepairExpense('');
     setProblemDescription('');
     if (res.repair) {
       openReceipt(res.repair);
@@ -327,7 +536,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       repairNumber: order.repairNumber,
       deviceBrand: order.deviceBrand,
       deviceModel: order.deviceModel,
-      status: order.status,
+      status: normalizeSoftwareStatus(order.status),
       expectedDeliveryDate: order.expectedDeliveryDate,
       branchName,
       configuredUrl: state.settings.publicTrackingUrl,
@@ -357,8 +566,19 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
         </button>
       </div>
 
+      {/* Profit & Cost Overview Strip */}
+      {canViewProfits && (
+        <RepairProfitSummaryCard
+          summary={profitSummary}
+          currency={cur}
+          period={profitPeriod}
+          onPeriodChange={setProfitPeriod}
+          labels={copy.profitSummary}
+        />
+      )}
+
       {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
           <input
@@ -376,11 +596,11 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
             onClick={() => setStatusFilter('ALL')}
             className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
               statusFilter === 'ALL'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            {copy.all} ({state.repairs.length})
+            {copy.all} ({branchRepairs.length})
           </button>
           {REPAIR_STATUSES.map((st) => (
             <button
@@ -389,7 +609,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
               onClick={() => setStatusFilter(st)}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 statusFilter === st
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -400,24 +620,33 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       </div>
 
       {/* Repair Orders Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                <th className="text-start py-3 px-4 font-medium">{t.repairs.repairNumber}</th>
-                <th className="text-start py-3 px-4 font-medium">{t.common.customer}</th>
-                <th className="text-start py-3 px-4 font-medium">{copy.problemOrDevice}</th>
-                <th className="text-start py-3 px-4 font-medium">{t.common.status}</th>
-                <th className="text-end py-3 px-4 font-medium">{copy.priceLabel}</th>
-                <th className="text-end py-3 px-4 font-medium">{t.common.remaining}</th>
-                <th className="text-end py-3 px-4 font-medium">{t.common.actions}</th>
+                <th className="text-start py-3 ps-3 pe-2 font-medium whitespace-nowrap">{t.repairs.repairNumber}</th>
+                <th className="text-start py-3 px-2 font-medium whitespace-nowrap">{t.common.customer}</th>
+                <th className="text-start py-3 px-2 font-medium whitespace-nowrap">{copy.problemOrDevice}</th>
+                <th className="text-start py-3 px-2 font-medium whitespace-nowrap">{t.common.status}</th>
+                <th className="text-end py-3 px-2 font-medium whitespace-nowrap">
+                  {canViewProfits ? copy.priceAndCostCol : copy.priceLabel}
+                </th>
+                {canViewProfits && (
+                  <th className="text-end py-3 px-2 font-medium whitespace-nowrap">
+                    {copy.profitCol}
+                  </th>
+                )}
+                <th className="text-end py-3 px-2 font-medium whitespace-nowrap">
+                  {t.common.remaining}
+                </th>
+                <th className="text-end py-3 ps-2 pe-3 font-medium whitespace-nowrap">{t.common.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredRepairs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 text-sm">
+                  <td colSpan={canViewProfits ? 8 : 7} className="py-8 text-center text-slate-500 text-sm">
                     {t.common.noData}
                   </td>
                 </tr>
@@ -427,7 +656,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                   const genericDevice = isGenericDeviceLabel(order.deviceBrand, order.deviceModel);
                   return (
                     <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="py-3 px-4 font-mono tabular-nums text-xs font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
+                      <td className="py-3 ps-3 pe-2 font-mono tabular-nums text-xs font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
                         <span dir="ltr" className="inline-block">
                           {order.repairNumber}
                         </span>
@@ -437,8 +666,8 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-900 dark:text-slate-100">
+                      <td className="py-3 px-2 max-w-[140px]">
+                        <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
                           {order.customerName === 'Walk-in Customer' ? copy.walkIn : order.customerName}
                         </div>
                         {order.customerPhone && order.customerPhone !== 'N/A' && (
@@ -447,14 +676,14 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 max-w-[260px]">
+                      <td className="py-3 px-2 max-w-[180px]">
                         {genericDevice ? (
                           <div className="text-slate-900 dark:text-slate-100 text-xs leading-relaxed">
                             {order.problemDescription}
                           </div>
                         ) : (
                           <>
-                            <div className="text-slate-900 dark:text-slate-100">
+                            <div className="text-slate-900 dark:text-slate-100 truncate">
                               {order.deviceBrand} {order.deviceModel}
                             </div>
                             <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -463,12 +692,12 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                           </>
                         )}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2">
                         <select
                           aria-label={`Status for ${order.repairNumber}`}
-                          value={order.status}
+                          value={normalizeRepairStatus(order.status)}
                           onChange={(e) => onUpdateStatus(order.id, e.target.value as RepairStatus)}
-                          className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-2.5 py-1.5"
+                          className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-2 py-1.5"
                         >
                           {REPAIR_STATUSES.map((st) => (
                             <option key={st} value={st}>
@@ -477,47 +706,98 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                           ))}
                         </select>
                       </td>
-                      <td className="py-3 px-4 text-end font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
-                        {cur}
-                        {order.servicePrice.toFixed(2)}
-                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                          {t.common.profit}: {cur}
-                          {metrics.netProfit.toFixed(2)}
+                      <td className="py-3 px-2 text-end whitespace-nowrap">
+                        <div className="font-medium text-slate-900 dark:text-slate-100">
+                          <span dir="ltr" className="font-mono tabular-nums inline-block">
+                            {formatSignedCurrency(order.servicePrice, cur)}
+                          </span>
                         </div>
+                        {canViewProfits && (
+                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {onUpdateRepairDetails ? (
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(order)}
+                                className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
+                              >
+                                {metrics.totalCost > 0 ? (
+                                  <>
+                                    {copy.costLabel}:{' '}
+                                    <span dir="ltr" className="font-mono tabular-nums inline-block">
+                                      {formatSignedCurrency(metrics.totalCost, cur)}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400">
+                                    {copy.addCostHint}
+                                  </span>
+                                )}
+                              </button>
+                            ) : (
+                              <>
+                                {copy.costLabel}:{' '}
+                                <span dir="ltr" className="font-mono tabular-nums inline-block">
+                                  {formatSignedCurrency(metrics.totalCost, cur)}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </td>
-                      <td className="py-3 px-4 text-end font-mono tabular-nums">
+                      {canViewProfits && (
+                        <td className="py-3 px-2 text-end whitespace-nowrap">
+                          <div
+                            className={`font-semibold ${
+                              metrics.netProfit < 0
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            <span dir="ltr" className="font-mono tabular-nums inline-block">
+                              {formatSignedCurrency(metrics.netProfit, cur, true)}
+                            </span>
+                          </div>
+                          {(metrics.netProfit < 0 || order.servicePrice > 0) && (
+                            <div
+                              className={`mt-0.5 text-[11px] ${
+                                metrics.netProfit < 0
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {metrics.netProfit < 0 && copy.loss}
+                              {metrics.netProfit < 0 && order.servicePrice > 0 && ' · '}
+                              {order.servicePrice > 0 && (
+                                <span dir="ltr" className="font-mono tabular-nums inline-block">
+                                  {metrics.marginPercent.toFixed(0)}%
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      )}
+                      <td className="py-3 px-2 text-end whitespace-nowrap">
                         <span
-                          className={
+                          dir="ltr"
+                          className={`font-mono tabular-nums inline-block ${
                             metrics.remainingBalance > 0
                               ? 'text-rose-600 dark:text-rose-400 font-semibold'
                               : 'text-emerald-600 dark:text-emerald-400'
-                          }
+                          }`}
                         >
-                          {cur}
-                          {metrics.remainingBalance.toFixed(2)}
+                          {formatSignedCurrency(metrics.remainingBalance, cur)}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-end">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-3 ps-2 pe-3 text-end">
+                        <div className="inline-flex items-center gap-1">
                           {onUpdateRepairDetails && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setEditError('');
-                                setEditOrder(order);
-                                setEditTechId(order.technicianId);
-                                setEditDesc(order.repairDescription);
-                                setEditPartId('');
-                                setEditPartQty(1);
-                                setEditExpense(String(order.repairExpense));
-                                setEditPrice(String(order.servicePrice));
-                                setEditDate(order.expectedDeliveryDate);
-                                setEditWarrantyDays(String(order.warrantyDays));
-                              }}
+                              onClick={() => openEditModal(order)}
                               aria-label={`Details and edit for ${order.repairNumber}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Pencil className="w-3 h-3" />
                               <span>{t.common.edit}</span>
                             </button>
                           )}
@@ -528,7 +808,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                                 setPayOrder(order);
                                 setPayAmount(String(metrics.remainingBalance));
                               }}
-                              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 whitespace-nowrap"
+                              className="px-2 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 whitespace-nowrap"
                             >
                               {t.repairs.addPayment}
                             </button>
@@ -558,18 +838,18 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                               })
                             }
                             aria-label={`${copy.stickerBtn} ${order.repairNumber}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                           >
-                            <Tag className="w-3.5 h-3.5" />
+                            <Tag className="w-3 h-3" />
                             <span>{copy.stickerBtn}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => openReceipt(order)}
                             aria-label={`${t.repairs.receiptQr} ${order.repairNumber}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                           >
-                            <QrCode className="w-3.5 h-3.5" />
+                            <QrCode className="w-3 h-3" />
                             <span>{t.repairs.receiptQr}</span>
                           </button>
                         </div>
@@ -579,6 +859,53 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                 })
               )}
             </tbody>
+            {filteredRepairs.length > 0 && (
+              <tfoot>
+                <tr className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs font-semibold">
+                  <td colSpan={4} className="py-3 ps-3 pe-2 text-slate-600 dark:text-slate-300">
+                    {copy.filteredTotal} ({filteredRepairs.length})
+                  </td>
+                  <td className="py-3 px-2 text-end text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    <span dir="ltr" className="font-mono tabular-nums inline-block">
+                      {formatSignedCurrency(filteredTotals.price, cur)}
+                    </span>
+                    {canViewProfits && (
+                      <div className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                        {copy.costLabel}:{' '}
+                        <span dir="ltr" className="font-mono tabular-nums inline-block">
+                          {formatSignedCurrency(filteredTotals.cost, cur)}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                  {canViewProfits && (
+                    <td
+                      className={`py-3 px-2 text-end whitespace-nowrap ${
+                        filteredTotals.profit < 0
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      <span dir="ltr" className="font-mono tabular-nums inline-block">
+                        {formatSignedCurrency(filteredTotals.profit, cur, true)}
+                      </span>
+                    </td>
+                  )}
+                  <td
+                    className={`py-3 px-2 text-end whitespace-nowrap ${
+                      filteredTotals.remaining > 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    <span dir="ltr" className="font-mono tabular-nums inline-block">
+                      {formatSignedCurrency(filteredTotals.remaining, cur)}
+                    </span>
+                  </td>
+                  <td className="py-3 ps-2 pe-3" />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>
@@ -586,7 +913,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       {/* Simplified 4-Field Create Repair Modal */}
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 my-4 sm:my-8 space-y-4">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 my-4 sm:my-8 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 {t.repairs.newOrder}
@@ -627,7 +954,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                     if (formError) setFormError('');
                   }}
                   placeholder={copy.customerNamePlaceholder}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>
 
@@ -645,29 +972,108 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder={copy.phonePlaceholder}
-                  className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="repair-service-price"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
-                >
-                  {copy.priceLabel} ({cur})
-                </label>
-                <input
-                  id="repair-service-price"
-                  type="number"
-                  dir="ltr"
-                  step="0.01"
-                  min={0}
-                  value={servicePrice}
-                  onChange={(e) => setServicePrice(e.target.value)}
-                  placeholder={copy.pricePlaceholder}
-                  className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="repair-service-price"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    {copy.priceLabel} ({cur})
+                  </label>
+                  <input
+                    id="repair-service-price"
+                    type="number"
+                    dir="ltr"
+                    step="0.01"
+                    min={0}
+                    value={servicePrice}
+                    onChange={(e) => {
+                      setServicePrice(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    placeholder={copy.pricePlaceholder}
+                    className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="repair-expense"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    {copy.costOptionalLabel} ({cur})
+                  </label>
+                  <input
+                    id="repair-expense"
+                    type="number"
+                    dir="ltr"
+                    step="0.01"
+                    min={0}
+                    value={repairExpense}
+                    onChange={(e) => {
+                      setRepairExpense(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    placeholder={copy.costPlaceholder}
+                    className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
               </div>
+
+              {canViewProfits &&
+                (servicePrice.trim() !== '' || repairExpense.trim() !== '') &&
+                (() => {
+                  const p = Math.max(0, Number(servicePrice) || 0);
+                  const c = Math.max(0, Number(repairExpense) || 0);
+                  const defaultTech =
+                    state.employees.find((emp) => emp.role === 'Repair Technician') ||
+                    state.employees[0];
+                  const comm = defaultTech ? roundMoney((p * defaultTech.commissionRate) / 100) : 0;
+                  const net = roundMoney(p - c - comm);
+                  const pct = p > 0 ? roundMoney((net / p) * 100) : 0;
+                  const isLoss = net < 0;
+                  return (
+                    <div
+                      data-testid="create-repair-profit-preview"
+                      className="flex items-center justify-between gap-2 border-y border-slate-100 dark:border-slate-800 py-2 text-xs"
+                    >
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {isLoss ? copy.estimatedLoss : copy.estimatedProfit}
+                        {comm > 0 && (
+                          <span className="ms-1 text-slate-400 dark:text-slate-500">
+                            ({copy.techCommission}:{' '}
+                            <span dir="ltr" className="font-mono tabular-nums inline-block">
+                              {formatSignedCurrency(comm, cur)}
+                            </span>
+                            )
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          isLoss
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      >
+                        <span dir="ltr" className="font-mono tabular-nums inline-block">
+                          {formatSignedCurrency(net, cur, true)}
+                        </span>
+                        {p > 0 && (
+                          <span
+                            dir="ltr"
+                            className="ms-1.5 text-[11px] font-normal font-mono tabular-nums text-slate-500 dark:text-slate-400 inline-block"
+                          >
+                            ({pct.toFixed(0)}%)
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })()}
 
               <div>
                 <label
@@ -682,7 +1088,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                   value={problemDescription}
                   onChange={(e) => setProblemDescription(e.target.value)}
                   placeholder={copy.problemPlaceholder}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>
 
@@ -709,7 +1115,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       {/* Edit / Repair Details Modal */}
       {editOrder && onUpdateRepairDetails && (
         <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 my-4 sm:my-8 space-y-4">
+          <div className="w-full max-w-xl bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 my-4 sm:my-8 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -776,11 +1182,11 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                 const res = onUpdateRepairDetails(editOrder.id, {
                   technicianId: editTechId,
                   repairDescription: editDesc.trim(),
-                  partItemId: editPartId || undefined,
-                  partQty: Math.max(1, Number(editPartQty) || 1),
+                  partItemId: undefined,
+                  partQty: 1,
                   repairExpense: Math.max(0, Number(editExpense) || 0),
                   servicePrice: Math.max(0, Number(editPrice) || 0),
-                  expectedDeliveryDate: editDate,
+                  expectedDeliveryDate: editDate || getLocalTodayIso(),
                   warrantyDays: Math.max(0, Number(editWarrantyDays) || 0),
                 });
                 if (!res.ok) {
@@ -793,13 +1199,14 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">
+                  <label htmlFor="repair-edit-tech" className="block text-xs text-slate-500 mb-1">
                     {t.repairs.technician}
                   </label>
                   <select
+                    id="repair-edit-tech"
                     value={editTechId}
                     onChange={(e) => setEditTechId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 dark:[color-scheme:dark]"
                   >
                     {state.employees.map((emp) => (
                       <option key={emp.id} value={emp.id}>
@@ -809,14 +1216,16 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">
+                  <label htmlFor="repair-edit-date" className="block text-xs text-slate-500 mb-1">
                     {t.repairs.expectedDate}
                   </label>
                   <input
+                    id="repair-edit-date"
                     type="date"
+                    dir="ltr"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 dark:[color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -828,43 +1237,8 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
                   placeholder={copy.workNotesPlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs text-slate-500 mb-1">
-                    {copy.addPart}
-                  </label>
-                  <select
-                    value={editPartId}
-                    onChange={(e) => setEditPartId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  >
-                    <option value="">{copy.noAdditionalPart}</option>
-                    {state.inventory
-                      .filter(
-                        (i) => i.itemType === 'spare_part' && i.branchId === editOrder.branchId,
-                      )
-                      .map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.name} ({copy.stock}: {sp.quantity} · {cur}
-                          {sp.purchasePrice})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-500 mb-1">{copy.qty}</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={editPartQty}
-                    onChange={(e) => setEditPartQty(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  />
-                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -878,37 +1252,129 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                     min={0}
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">{copy.repairExpense}</label>
+                  <label htmlFor="repair-edit-expense" className="block text-xs text-slate-500 mb-1">
+                    {copy.externalExpenseLabel}
+                  </label>
                   <input
+                    id="repair-edit-expense"
                     type="number"
+                    dir="ltr"
                     step="0.01"
                     min={0}
                     value={editExpense}
                     onChange={(e) => setEditExpense(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
                   <label className="block text-xs text-slate-500 mb-1">{copy.warrantyDays}</label>
                   <input
                     type="number"
+                    dir="ltr"
                     min={0}
                     value={editWarrantyDays}
                     onChange={(e) => setEditWarrantyDays(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
               </div>
+
+              {canViewProfits &&
+                (() => {
+                  const livePrice = roundMoney(Math.max(0, Number(editPrice) || 0));
+                  const liveExpense = roundMoney(Math.max(0, Number(editExpense) || 0));
+                  const totalPartsCost = roundMoney(editOrder.partsCost);
+                  const selectedTech = state.employees.find((emp) => emp.id === editTechId);
+                  const liveCommission = selectedTech
+                    ? roundMoney((livePrice * selectedTech.commissionRate) / 100)
+                    : 0;
+                  const liveProfit = roundMoney(
+                    livePrice - totalPartsCost - liveExpense - liveCommission,
+                  );
+                  const liveMargin =
+                    livePrice > 0 ? roundMoney((liveProfit / livePrice) * 100) : 0;
+                  const isLoss = liveProfit < 0;
+                  return (
+                    <div
+                      data-testid="edit-repair-profit-breakdown"
+                      className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs"
+                    >
+                      <div className="font-medium text-slate-700 dark:text-slate-300">
+                        {copy.liveBreakdownTitle}
+                      </div>
+                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                        <span>{copy.priceLabel}</span>
+                        <span dir="ltr" className="font-mono tabular-nums text-slate-900 dark:text-slate-100 inline-block">
+                          {formatSignedCurrency(livePrice, cur)}
+                        </span>
+                      </div>
+                      {totalPartsCost > 0 && (
+                        <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                          <span>{copy.stockParts}</span>
+                          <span dir="ltr" className="font-mono tabular-nums inline-block">
+                            {formatSignedCurrency(-totalPartsCost, cur)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                        <span>{copy.externalExpenseLabel}</span>
+                        <span dir="ltr" className="font-mono tabular-nums inline-block">
+                          {formatSignedCurrency(-liveExpense, cur)}
+                        </span>
+                      </div>
+                      {liveCommission > 0 && selectedTech && (
+                        <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                          <span>
+                            {copy.techCommission} ({selectedTech.commissionRate}%)
+                          </span>
+                          <span dir="ltr" className="font-mono tabular-nums inline-block">
+                            {formatSignedCurrency(-liveCommission, cur)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-baseline pt-2 mt-1 border-t border-slate-100 dark:border-slate-800 text-sm font-semibold">
+                        <span
+                          className={
+                            isLoss
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-700 dark:text-emerald-400'
+                          }
+                        >
+                          {isLoss ? copy.profitSummary.netLoss : copy.profitSummary.netProfit}
+                        </span>
+                        <span
+                          className={
+                            isLoss
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }
+                        >
+                          <span dir="ltr" className="font-mono tabular-nums inline-block">
+                            {formatSignedCurrency(liveProfit, cur, true)}
+                          </span>
+                          {livePrice > 0 && (
+                            <span
+                              dir="ltr"
+                              className="ms-1.5 text-xs font-normal font-mono tabular-nums text-slate-500 dark:text-slate-400 inline-block"
+                            >
+                              ({liveMargin.toFixed(0)}%)
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setEditOrder(null)}
-                  className="px-4 py-2 rounded-lg text-xs border border-slate-200 dark:border-slate-700"
+                  className="px-4 py-2 rounded-lg text-xs border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   {t.common.cancel}
                 </button>
@@ -927,7 +1393,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       {/* Collect Remaining Balance Modal */}
       {payOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+          <div className="w-full max-w-sm bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {t.repairs.addPayment} · {payOrder.repairNumber}
             </h3>
@@ -942,7 +1408,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
               max={computeRepairMetrics(payOrder).remainingBalance}
               value={payAmount}
               onChange={(e) => setPayAmount(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -973,7 +1439,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
       {/* Printable Repair Receipt + QR Tracking Modal */}
       {receiptOrder && (
         <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-md bg-white text-slate-900 rounded-xl p-6 my-4 sm:my-8 space-y-4 border border-slate-200">
+          <div className="w-full max-w-md bg-paper text-slate-900 rounded-xl p-6 my-4 sm:my-8 space-y-4 border border-slate-200">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h2 className="text-base font-bold">{state.settings.storeName}</h2>
@@ -1037,7 +1503,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
               <div className="flex justify-between">
                 <span className="text-slate-500">{t.common.status}</span>
                 <span className="font-semibold">
-                  {t.repairs.statuses[receiptOrder.status] || receiptOrder.status}
+                  {t.repairs.statuses[normalizeRepairStatus(receiptOrder.status)]}
                 </span>
               </div>
               {receiptOrder.expectedDeliveryDate && receiptOrder.expectedDeliveryDate !== 'TBD' && (
@@ -1103,7 +1569,7 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                     setCopiedLink(true);
                     window.setTimeout(() => setCopiedLink(false), 2000);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 bg-paper text-slate-700 hover:bg-slate-100 shrink-0"
                 >
                   {copiedLink ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                   <span>{copiedLink ? t.track.copied : t.track.copyLink}</span>
@@ -1155,18 +1621,10 @@ export const RepairsView: React.FC<RepairsViewProps> = ({
                       qrValue: getTrackingUrl(target),
                     });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-700 text-white hover:bg-blue-800"
                 >
                   <Tag className="w-3.5 h-3.5" />
                   <span>{copy.stickerBtn}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-700 text-white hover:bg-blue-800"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>{t.common.print}</span>
                 </button>
                 <button
                   type="button"

@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   CreditCard,
+  FileText,
   Package,
-  Printer,
   RotateCcw,
   ScanBarcode,
   ShoppingBag,
@@ -273,7 +273,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
             onClick={() => setShowHistory(false)}
             className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
               !showHistory
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -284,7 +284,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
             onClick={() => setShowHistory(true)}
             className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
               showHistory
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -299,7 +299,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
           <div className="lg:col-span-2 space-y-4">
             <form
               onSubmit={handleBarcodeSubmit}
-              className="flex flex-wrap gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3"
+              className="flex flex-wrap gap-2 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3"
             >
               <div className="relative flex-1 min-w-[200px]">
                 <ScanBarcode className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
@@ -332,7 +332,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
                     category === cat
                       ? 'bg-blue-700 text-white border-blue-700'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                      : 'bg-paper dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300'
                   }`}
                 >
                   {cat}
@@ -343,7 +343,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
             {/* Product Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {accessories.length === 0 ? (
-                <div className="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-sm text-slate-500">
+                <div className="col-span-full bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-sm text-slate-500">
                   {t.common.noData}
                 </div>
               ) : (
@@ -354,7 +354,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                     key={item.id}
                     type="button"
                     onClick={() => addToCart(item)}
-                    className="text-start bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden hover:border-blue-600 transition-colors flex flex-col"
+                    className="text-start bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden hover:border-blue-600 transition-colors flex flex-col"
                   >
                     <div className="aspect-[4/3] w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden flex items-center justify-center">
                       {item.imageUrl ? (
@@ -405,7 +405,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
           </div>
 
           {/* Cart Column */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 sticky top-20">
+          <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 sticky top-20">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {t.pos.cart} ({cart.reduce((s, c) => s + c.quantity, 0)})
             </h2>
@@ -423,7 +423,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
               <select
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="">Walk-in Customer</option>
                 {state.customers.map((c) => (
@@ -516,7 +516,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                   step="0.5"
                   value={discount}
                   onChange={(e) => setDiscount(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -530,7 +530,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                   max={selectedCustomer?.loyaltyPoints || 0}
                   value={redeemPoints}
                   onChange={(e) => setRedeemPoints(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:opacity-50"
+                  className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:opacity-50"
                 />
               </div>
             </div>
@@ -567,7 +567,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                     step="0.01"
                     value={creditPaid}
                     onChange={(e) => setCreditPaid(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                    className="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   />
                 </div>
               )}
@@ -620,7 +620,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
         </div>
       ) : (
         /* Sales History & Returns */
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -683,7 +683,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
                         onClick={() => setActiveInvoice(sale)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700"
                       >
-                        <Printer className="w-3.5 h-3.5" />
+                        <FileText className="w-3.5 h-3.5" />
                         <span>Invoice</span>
                       </button>
                     </td>
@@ -699,7 +699,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
       {/* Camera Scanner Modal */}
       {cameraOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl p-5 space-y-3">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-semibold">Camera Barcode Scanner</h3>
             {cameraNotice ? (
               <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
@@ -724,7 +724,7 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
       {/* Printable POS Invoice Modal */}
       {activeInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-md bg-white text-slate-900 rounded-xl p-6 space-y-4 border border-slate-200">
+          <div className="w-full max-w-md bg-paper text-slate-900 rounded-xl p-6 space-y-4 border border-slate-200">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
               <div>
                 <h2 className="text-base font-bold">{state.settings.storeName}</h2>
@@ -789,14 +789,6 @@ export const PosView: React.FC<PosViewProps> = ({ state, onCompleteSale, onRetur
             </div>
 
             <div className="flex justify-end gap-2 no-print pt-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-700 text-white"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>{t.common.print}</span>
-              </button>
               <button
                 type="button"
                 onClick={() => setActiveInvoice(null)}

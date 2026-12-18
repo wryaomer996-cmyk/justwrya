@@ -1,36 +1,66 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, QrCode, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import type { ERPState, LanguageCode, RepairStatus } from '../types/erp';
+import type { ERPState, LanguageCode } from '../types/erp';
 import { TRANSLATIONS } from '../i18n/translations';
 import {
   fetchPublicRepairTracking,
   subscribePublicRepairTracking,
   type PublicRepairTrackingView,
 } from '../utils/offlineSync';
-import { buildPublicTrackingUrl, isGenericDeviceLabel } from '../utils/trackingUrl';
+import {
+  buildPublicTrackingUrl,
+  isGenericDeviceLabel,
+  isSoftwareTrackingRecord,
+  toPublicTrackingStage,
+  type PublicTrackingStage,
+} from '../utils/trackingUrl';
 import { QrCodeImage } from './QrAndBarcode';
 
-const STEPS: RepairStatus[] = [
-  'Received',
-  'Diagnosing',
-  'In Progress',
-  'Waiting for Parts',
-  'Completed',
-  'Delivered',
-];
+const PUBLIC_STAGES: PublicTrackingStage[] = ['pending', 'completed'];
 
-const EXTRA_COPY: Record<LanguageCode, { refresh: string; defaultDevice: string }> = {
+const EXTRA_COPY: Record<
+  LanguageCode,
+  {
+    refresh: string;
+    defaultDevice: string;
+    defaultSoftware: string;
+    kindRepair: string;
+    kindSoftware: string;
+    stages: Record<PublicTrackingStage, string>;
+  }
+> = {
   ckb: {
     refresh: 'نوێکردنەوە',
     defaultDevice: 'ئامێری مۆبایل',
+    defaultSoftware: 'خزمەتگوزاری سۆفتوێر',
+    kindRepair: 'چاککردنەوە',
+    kindSoftware: 'سۆفتوێر',
+    stages: {
+      pending: 'چاوەڕوان',
+      completed: 'تەواوبووە',
+    },
   },
   en: {
     refresh: 'Refresh',
     defaultDevice: 'Mobile Device',
+    defaultSoftware: 'Software Service',
+    kindRepair: 'Repair',
+    kindSoftware: 'Software',
+    stages: {
+      pending: 'Pending',
+      completed: 'Completed',
+    },
   },
   ar: {
     refresh: 'تحديث',
     defaultDevice: 'جهاز موبايل',
+    defaultSoftware: 'خدمة سوفتوير',
+    kindRepair: 'صيانة',
+    kindSoftware: 'سوفتوير',
+    stages: {
+      pending: 'قيد الانتظار',
+      completed: 'مكتمل',
+    },
   },
 };
 
@@ -44,7 +74,12 @@ export const PublicTrackView: React.FC<{
   const copy = EXTRA_COPY[lang];
 
   const [code, setCode] = useState(
-    standalone ? initialCode : initialCode || state.repairs[0]?.repairNumber || '',
+    standalone
+      ? initialCode
+      : initialCode ||
+          state.repairs[0]?.repairNumber ||
+          state.softwareOrders[0]?.orderNumber ||
+          '',
   );
   const [activeCode, setActiveCode] = useState(initialCode.trim());
   const [result, setResult] = useState<PublicRepairTrackingView | null>(null);
@@ -96,7 +131,10 @@ export const PublicTrackView: React.FC<{
     });
   }, [activeCode]);
 
-  const currentStepIndex = result ? STEPS.indexOf(result.status as RepairStatus) : -1;
+  const isSoftware = result ? isSoftwareTrackingRecord(result) : false;
+  const currentStage: PublicTrackingStage = result
+    ? toPublicTrackingStage(result.status)
+    : 'pending';
   const showGenericDevice = result
     ? isGenericDeviceLabel(result.deviceBrand, result.deviceModel)
     : false;
@@ -106,7 +144,7 @@ export const PublicTrackView: React.FC<{
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 py-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <QrCode className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
           <div>
@@ -148,13 +186,13 @@ export const PublicTrackView: React.FC<{
       </div>
 
       {loading && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-500">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-500">
           {t.track.checking}
         </div>
       )}
 
       {!loading && searched && !result && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-500">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-sm text-slate-500">
           {t.track.notFound}{' '}
           <span dir="ltr" className="font-mono font-semibold inline-block">
             {code}
@@ -164,10 +202,13 @@ export const PublicTrackView: React.FC<{
       )}
 
       {!loading && result && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                  {isSoftware ? copy.kindSoftware : copy.kindRepair}
+                </span>
                 <span
                   dir="ltr"
                   className="text-xs font-mono text-blue-700 dark:text-blue-400 font-semibold inline-block"
@@ -186,7 +227,9 @@ export const PublicTrackView: React.FC<{
               </div>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {showGenericDevice
-                  ? copy.defaultDevice
+                  ? isSoftware
+                    ? copy.defaultSoftware
+                    : copy.defaultDevice
                   : `${result.deviceBrand} ${result.deviceModel}`.trim()}
               </h2>
               {(result.branchName || hasEta) && (
@@ -209,9 +252,10 @@ export const PublicTrackView: React.FC<{
                 repairNumber: result.repairNumber,
                 deviceBrand: result.deviceBrand,
                 deviceModel: result.deviceModel,
-                status: result.status,
+                status: currentStage === 'completed' ? 'Completed' : 'Pending',
                 expectedDeliveryDate: result.expectedDeliveryDate,
                 branchName: result.branchName,
+                orderType: isSoftware ? 'software' : 'repair',
                 configuredUrl: state.settings.publicTrackingUrl,
                 currentOrigin: typeof window !== 'undefined' ? window.location.origin : '',
               })}
@@ -219,30 +263,41 @@ export const PublicTrackView: React.FC<{
             />
           </div>
 
-          <div className="space-y-2.5">
-            {STEPS.map((step, idx) => {
-              const reached = idx <= currentStepIndex;
-              const active = idx === currentStepIndex;
+          <div className="space-y-2.5" data-testid="tracking-stages">
+            {PUBLIC_STAGES.map((stage) => {
+              const active = stage === currentStage;
+              const isCompleted = currentStage === 'completed';
+              const isDoneRow = stage === 'completed';
+              const toneClass =
+                active && isDoneRow
+                  ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold'
+                  : active
+                    ? 'border-amber-500 dark:border-amber-500/80 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-semibold'
+                    : isCompleted
+                      ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
+                      : 'border-slate-200/80 dark:border-slate-800 text-slate-400 dark:text-slate-500';
               return (
                 <div
-                  key={step}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg border text-xs ${
-                    active
-                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 font-semibold'
-                      : reached
-                        ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
-                        : 'border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500'
-                  }`}
+                  key={stage}
+                  data-stage={stage}
+                  data-active={active ? 'true' : 'false'}
+                  className={`flex items-center justify-between px-4 py-3 rounded-lg border text-sm ${toneClass}`}
                 >
-                  <span className="inline-flex items-center gap-2">
-                    {reached ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="inline-flex items-center gap-2.5">
+                    {isDoneRow || isCompleted ? (
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${
+                          isCompleted
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      />
                     ) : (
-                      <Clock className="w-4 h-4" />
+                      <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
                     )}
-                    <span>{t.repairs.statuses[step] || step}</span>
+                    <span>{copy.stages[stage]}</span>
                   </span>
-                  {active && <span>{t.track.currentStage}</span>}
+                  {active && <span className="text-xs">{t.track.currentStage}</span>}
                 </div>
               );
             })}

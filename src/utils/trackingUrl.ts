@@ -5,6 +5,7 @@ export interface PublicTrackingUrlInput {
   status?: string;
   expectedDeliveryDate?: string;
   branchName?: string;
+  orderType?: 'repair' | 'software';
   configuredUrl?: string;
   currentOrigin?: string;
 }
@@ -16,6 +17,7 @@ export interface PublicRepairTrackingFallback {
   status: string;
   expectedDeliveryDate: string;
   branchName: string;
+  orderType?: 'repair' | 'software';
 }
 
 export function isPrivateDevPreviewOrigin(origin?: string): boolean {
@@ -70,6 +72,7 @@ export function buildPublicTrackingUrl(input: PublicTrackingUrlInput): string {
   if (input.status) params.set('s', input.status.slice(0, 32));
   if (input.expectedDeliveryDate) params.set('e', input.expectedDeliveryDate.slice(0, 20));
   if (input.branchName) params.set('b', input.branchName.slice(0, 50));
+  if (input.orderType === 'software') params.set('t', 'software');
 
   const query = `/?${params.toString()}`;
   return base ? `${base}${query}` : query;
@@ -92,7 +95,9 @@ export function parsePublicTrackingFallback(
     const status = (params.get('s') || '').trim();
     const eta = (params.get('e') || '').trim();
     const branch = (params.get('b') || '').trim();
-    if (!device && !status && !eta && !branch) {
+    const rawType = (params.get('t') || '').trim().toLowerCase();
+    const orderType = rawType === 'software' ? ('software' as const) : undefined;
+    if (!device && !status && !eta && !branch && !orderType) {
       return null;
     }
 
@@ -104,13 +109,22 @@ export function parsePublicTrackingFallback(
       repairNumber: track,
       deviceBrand,
       deviceModel,
-      status: status || 'Received',
+      status: status || (orderType === 'software' ? 'Pending' : 'Received'),
       expectedDeliveryDate: eta || 'TBD',
       branchName: branch || 'Main Branch',
+      ...(orderType ? { orderType } : {}),
     };
   } catch {
     return null;
   }
+}
+
+export function isSoftwareTrackingRecord(record: {
+  repairNumber?: string;
+  orderType?: string;
+}): boolean {
+  if (record.orderType === 'software') return true;
+  return /^SW-/i.test((record.repairNumber || '').trim());
 }
 
 export function isGenericDeviceLabel(brand?: string, model?: string): boolean {
@@ -121,4 +135,23 @@ export function isGenericDeviceLabel(brand?: string, model?: string): boolean {
   if (b === 'mobile device' && !m) return true;
   return false;
 }
+
+export type PublicTrackingStage = 'pending' | 'completed';
+
+export function toPublicTrackingStage(status?: string): PublicTrackingStage {
+  const normalized = (status || '').trim().toLowerCase();
+  if (normalized === 'completed' || normalized === 'delivered') {
+    return 'completed';
+  }
+  return 'pending';
+}
+
+export function normalizeRepairStatus(status?: string): 'Received' | 'Completed' {
+  return toPublicTrackingStage(status) === 'completed' ? 'Completed' : 'Received';
+}
+
+export function normalizeSoftwareStatus(status?: string): 'Pending' | 'Completed' {
+  return toPublicTrackingStage(status) === 'completed' ? 'Completed' : 'Pending';
+}
+
 

@@ -65,7 +65,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
 
       {/* Multi-Branch Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="lg:col-span-2 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-sm font-semibold">Branch Performance Comparison</h2>
           </div>
@@ -107,7 +107,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
         </div>
 
         {/* Add Branch */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
           <h2 className="text-sm font-semibold">Create Store Branch</h2>
           <form
             onSubmit={(e) => {
@@ -127,7 +127,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
               value={bName}
               onChange={(e) => setBName(e.target.value)}
               placeholder="Branch Name *"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <input
               type="text"
@@ -135,21 +135,21 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
               value={bCity}
               onChange={(e) => setBCity(e.target.value)}
               placeholder="City *"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <input
               type="text"
               value={bPhone}
               onChange={(e) => setBPhone(e.target.value)}
               placeholder="Phone"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <input
               type="text"
               value={bAddr}
               onChange={(e) => setBAddr(e.target.value)}
               placeholder="Address"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <button
               type="submit"
@@ -163,7 +163,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
       </div>
 
       {/* Employee Accounts & RBAC */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <UserCheck className="w-4 h-4 text-blue-700" />
@@ -175,7 +175,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
               aria-label="Active employee role preview"
               value={state.activeEmployeeId}
               onChange={(e) => onSwitchActiveEmployee(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             >
               {state.employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
@@ -263,19 +263,19 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
             value={eName}
             onChange={(e) => setEName(e.target.value)}
             placeholder="Staff Name *"
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
           />
           <input
             type="email"
             value={eEmail}
             onChange={(e) => setEEmail(e.target.value)}
             placeholder="Email"
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
           />
           <select
             value={eRole}
             onChange={(e) => setERole(e.target.value as EmployeeRole)}
-            className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
@@ -286,7 +286,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
           <select
             value={eBranch}
             onChange={(e) => setEBranch(e.target.value)}
-            className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
           >
             {state.branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -301,7 +301,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
             value={eComm}
             onChange={(e) => setEComm(e.target.value)}
             placeholder="Comm %"
-            className="px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
           />
           <button
             type="submit"
@@ -313,7 +313,7 @@ export const BranchesStaffView: React.FC<BranchesStaffViewProps> = ({
       </div>
 
       {/* Activity Audit Log */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
         <h2 className="text-sm font-semibold">Activity Audit Log</h2>
         <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-52 overflow-y-auto text-xs">
           {state.activityLogs.length === 0 ? (

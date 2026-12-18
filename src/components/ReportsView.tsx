@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, Download, Printer } from 'lucide-react';
+import { BarChart3, Download } from 'lucide-react';
 import type { ERPState, RolePermissions } from '../types/erp';
 import type { FinancialSnapshot } from '../utils/accounting';
 import { TRANSLATIONS } from '../i18n/translations';
 import { exportRowsToCsv } from '../utils/offlineSync';
 
-type ReportTab = 'profit' | 'departments' | 'inventory' | 'debts' | 'employees' | 'cash';
+type ReportTab = 'profit' | 'departments' | 'inventory' | 'debts' | 'employees' | 'expenses';
 
 export const ReportsView: React.FC<{
   state: ERPState;
@@ -75,6 +75,14 @@ export const ReportsView: React.FC<{
       );
       return;
     }
+    if (tab === 'expenses') {
+      exportRowsToCsv(
+        `expenses-${period}-report.csv`,
+        ['Date', 'Department', 'Category', 'Description', 'Amount'],
+        state.expenses.map((ex) => [ex.date, ex.department, ex.category, ex.description, ex.amount]),
+      );
+      return;
+    }
     exportRowsToCsv(
       `financial-${period}-report.csv`,
       ['Department', 'Revenue', 'NetProfit'],
@@ -90,7 +98,7 @@ export const ReportsView: React.FC<{
 
   if (!permissions.viewReports) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">
         Your role does not have permission to view financial reports.
       </div>
     );
@@ -109,24 +117,16 @@ export const ReportsView: React.FC<{
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-900"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{t.common.exportCsv}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-blue-700 text-white"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print / PDF</span>
           </button>
         </div>
       </div>
 
       {/* Period & Report Category Switchers */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 no-print">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 no-print">
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
           {(['daily', 'weekly', 'monthly', 'annual'] as const).map((p) => (
             <button
@@ -135,7 +135,7 @@ export const ReportsView: React.FC<{
               onClick={() => setPeriod(p)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize ${
                 period === p
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-500'
               }`}
             >
@@ -152,7 +152,7 @@ export const ReportsView: React.FC<{
               ['inventory', 'Inventory'],
               ['debts', 'Customer & Supplier Debts'],
               ['employees', 'Employee Performance'],
-              ['cash', 'Cash Register'],
+              ['expenses', t.nav.cash],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -161,7 +161,7 @@ export const ReportsView: React.FC<{
               onClick={() => setTab(id)}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
                 tab === id
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-500'
               }`}
             >
@@ -173,28 +173,28 @@ export const ReportsView: React.FC<{
 
       {/* Period Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-500 capitalize">{period} Revenue</div>
           <div className="mt-1 text-xl font-semibold font-mono tabular-nums">
             {cur}
             {periodMultiplier.totalRev.toFixed(2)}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-500">All-Time Total Net Profit</div>
           <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-emerald-600">
             {cur}
             {snapshot.totalNetProfit.toFixed(2)}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-500">Collected Cash vs Revenue</div>
           <div className="mt-1 text-xl font-semibold font-mono tabular-nums">
             {cur}
             {snapshot.collectedCash.toFixed(2)}
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-500 capitalize">{period} Operating Expenses</div>
           <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-rose-600">
             {cur}
@@ -204,7 +204,7 @@ export const ReportsView: React.FC<{
       </div>
 
       {/* Report Body */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         {tab === 'profit' && (
           <div className="p-5 space-y-3 text-sm font-mono tabular-nums">
             <h2 className="text-base font-sans font-semibold">Unified Accounting Profit Statement</h2>
@@ -348,28 +348,82 @@ export const ReportsView: React.FC<{
           </table>
         )}
 
-        {tab === 'cash' && (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
-                <th className="text-start py-3 px-4">Employee</th>
-                <th className="text-start py-3 px-4">Status</th>
-                <th className="text-end py-3 px-4">Opening</th>
-                <th className="text-end py-3 px-4">Movements</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {state.shifts.map((sh) => (
-                <tr key={sh.id}>
-                  <td className="py-3 px-4">{sh.employeeName}</td>
-                  <td className="py-3 px-4 text-xs">{sh.status}</td>
-                  <td className="py-3 px-4 text-end font-mono">{cur}{sh.openingBalance.toFixed(2)}</td>
-                  <td className="py-3 px-4 text-end font-mono">{sh.movements.length}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {tab === 'expenses' && (() => {
+          const lang = state.settings.language;
+          const headers =
+            lang === 'ckb'
+              ? { dept: 'بەش', cat: 'جۆر', desc: 'وردەکاری' }
+              : lang === 'ar'
+                ? { dept: 'القسم', cat: 'الفئة', desc: 'التفاصيل' }
+                : { dept: 'Department', cat: 'Category', desc: 'Description' };
+          const deptLabel = (dept: string) => {
+            if (lang === 'ckb') {
+              return dept === 'Shared'
+                ? 'گشتی'
+                : dept === 'Repair'
+                  ? 'چاککردنەوە'
+                  : dept === 'Software'
+                    ? 'سۆفتوێر'
+                    : dept === 'Accessories'
+                      ? 'ئێکسسوارات'
+                      : dept;
+            }
+            if (lang === 'ar') {
+              return dept === 'Shared'
+                ? 'عام'
+                : dept === 'Repair'
+                  ? 'الصيانة'
+                  : dept === 'Software'
+                    ? 'السوفتوير'
+                    : dept === 'Accessories'
+                      ? 'الإكسسوارات'
+                      : dept;
+            }
+            return dept;
+          };
+          return (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                    <th className="text-start py-3 px-4 whitespace-nowrap">{t.common.date}</th>
+                    <th className="text-start py-3 px-4 whitespace-nowrap">{headers.dept}</th>
+                    <th className="text-start py-3 px-4 whitespace-nowrap">{headers.cat}</th>
+                    <th className="text-start py-3 px-4">{headers.desc}</th>
+                    <th className="text-end py-3 px-4 whitespace-nowrap">{t.common.amount}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {state.expenses.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-sm text-slate-500">
+                        {t.common.noData}
+                      </td>
+                    </tr>
+                  ) : (
+                    state.expenses.map((ex) => (
+                      <tr key={ex.id}>
+                        <td className="py-3 px-4 font-mono text-xs whitespace-nowrap">
+                          <span dir="ltr" className="inline-block">
+                            {(ex.date || ex.createdAt || '').slice(0, 10)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-xs whitespace-nowrap">{deptLabel(ex.department)}</td>
+                        <td className="py-3 px-4 text-xs font-medium whitespace-nowrap">{ex.category}</td>
+                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">{ex.description}</td>
+                        <td className="py-3 px-4 text-end font-mono tabular-nums text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                          <span dir="ltr" className="inline-block">
+                            -{cur}{ex.amount.toFixed(2)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

@@ -54,3 +54,16 @@ test('Firestore rules allow own-shop subcollection list only when filtered by ow
   );
   assert.equal(matches?.length, 11, 'Expected all 11 shop subcollections to enforce own-shop + ownerUid list rules');
 });
+
+test('Firestore rules allow Pending status and optional orderType on publicTracking for software orders', () => {
+  const validatorMatch = rulesContent.match(/function isValidPublicTracking\(data\)\s*\{[\s\S]*?\n    \}/);
+  assert.ok(validatorMatch, 'Expected isValidPublicTracking validator');
+  const validator = validatorMatch[0];
+  assert.match(validator, /'Pending'/);
+  assert.match(validator, /'orderType'/);
+  assert.match(validator, /data\.orderType in \['repair', 'software'\]/);
+  assert.match(
+    rulesContent,
+    /match \/publicTracking\/\{trackingCode\}[\s\S]*affectedKeys\(\)\.hasOnly\(\[[^\]]*'orderType'[^\]]*\]\)/,
+  );
+});

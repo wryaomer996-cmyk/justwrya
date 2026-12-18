@@ -194,7 +194,7 @@ export const PhoneStickerModal: React.FC<{
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto sticker-modal-backdrop">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+      <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3 no-print">
           <div className="flex items-start gap-2">
             <Tag className="w-4 h-4 text-blue-700 dark:text-blue-400 mt-0.5 shrink-0" />
@@ -228,7 +228,7 @@ export const PhoneStickerModal: React.FC<{
                 aria-pressed={size === id}
                 className={`px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors ${
                   size === id
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >

@@ -12,6 +12,7 @@ import type {
   SyncMutation,
   WarrantyRecord,
 } from '../types/erp';
+import { normalizeSoftwareStatus } from './trackingUrl';
 
 export const BOOTSTRAPPED_OWNER_EMAIL = 'brwaomar08@gmail.com';
 export const MAIN_SHOP_DOC_ID = 'main-shop';
@@ -39,17 +40,76 @@ export function shouldAttachShopSubcollections(
   return true;
 }
 
-export function formatRepairNumber(
+const NON_OFFLINE_FIRESTORE_CODES = new Set([
+  'permission-denied',
+  'firestore/permission-denied',
+  'unauthenticated',
+  'firestore/unauthenticated',
+  'invalid-argument',
+  'firestore/invalid-argument',
+  'failed-precondition',
+  'firestore/failed-precondition',
+  'resource-exhausted',
+  'firestore/resource-exhausted',
+  'already-exists',
+  'firestore/already-exists',
+  'not-found',
+  'firestore/not-found',
+]);
+
+export function isFirestoreOfflineError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '').trim().toLowerCase()
+      : '';
+  if (code && NON_OFFLINE_FIRESTORE_CODES.has(code)) {
+    return false;
+  }
+  if (code === 'unavailable' || code === 'firestore/unavailable') {
+    return true;
+  }
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message ?? '')
+        : typeof error === 'string'
+          ? error
+          : '';
+  return /client is offline|could not reach cloud firestore backend|failed to get document from cache|network error|failed to fetch/i.test(
+    message,
+  );
+}
+
+function formatOrderNumber(
+  prefix: 'REP' | 'SW',
   year: string,
   sequenceNumber: number,
   user?: { uid: string; email?: string | null } | null,
 ): string {
-  const base = `REP-${year}-${sequenceNumber}`;
+  const base = `${prefix}-${year}-${sequenceNumber}`;
   if (!user || isBootstrappedOwnerEmail(user.email)) {
     return base;
   }
   const suffix = (user.uid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
   return suffix ? `${base}-${suffix}` : base;
+}
+
+export function formatRepairNumber(
+  year: string,
+  sequenceNumber: number,
+  user?: { uid: string; email?: string | null } | null,
+): string {
+  return formatOrderNumber('REP', year, sequenceNumber, user);
+}
+
+export function formatSoftwareOrderNumber(
+  year: string,
+  sequenceNumber: number,
+  user?: { uid: string; email?: string | null } | null,
+): string {
+  return formatOrderNumber('SW', year, sequenceNumber, user);
 }
 
 export function reconcileCollection<T extends { id: string }>(
@@ -248,9 +308,25 @@ export function buildPublicTrackingSyncPayload(
     repairNumber: r.repairNumber.trim(),
     deviceBrand: (r.deviceBrand || '').trim().slice(0, 60) || 'Mobile',
     deviceModel: (r.deviceModel || '').trim().slice(0, 80) || 'Device',
-    status: r.status,
+    status: normalizeSoftwareStatus(r.status),
     expectedDeliveryDate: (r.expectedDeliveryDate || '').trim().slice(0, 32) || 'TBD',
     branchName: (branchName || '').trim().slice(0, 100) || 'Main Branch',
+    orderType: 'repair' as const,
+  };
+}
+
+export function buildSoftwarePublicTrackingSyncPayload(
+  o: Pick<SoftwareOrder, 'orderNumber' | 'deviceBrand' | 'deviceModel' | 'completionStatus'>,
+  branchName?: string,
+) {
+  return {
+    repairNumber: o.orderNumber.trim(),
+    deviceBrand: (o.deviceBrand || '').trim().slice(0, 60) || 'Mobile',
+    deviceModel: (o.deviceModel || '').trim().slice(0, 80) || 'Device',
+    status: normalizeSoftwareStatus(o.completionStatus),
+    expectedDeliveryDate: 'TBD',
+    branchName: (branchName || '').trim().slice(0, 100) || 'Main Branch',
+    orderType: 'software' as const,
   };
 }
 

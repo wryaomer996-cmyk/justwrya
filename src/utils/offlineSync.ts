@@ -37,12 +37,18 @@ import { createInitialERPState, ROLE_PERMISSION_PRESETS } from '../data/seedData
 import { parsePublicTrackingFallback } from './trackingUrl';
 import {
   buildPublicTrackingSyncPayload,
+  buildSoftwarePublicTrackingSyncPayload,
   enqueueMutation,
   getShopDocIdForUser,
   isBootstrappedOwnerEmail,
+  isFirestoreOfflineError,
   reconcileCollection,
   shouldAttachShopSubcollections,
 } from './syncQueue';
+
+function isBrowserOnline(): boolean {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
+}
 
 export { enqueueMutation, getShopDocIdForUser, isBootstrappedOwnerEmail };
 
@@ -198,61 +204,80 @@ export function buildPublicTrackingPayload(
 
 const pendingPublicTrackingWrites = new Map<string, Promise<void>>();
 
-async function writePublicTrackingOnce(
-  repair: RepairOrder,
-  branchName: string,
+interface SanitizedPublicTrackingPayload {
+  repairNumber: string;
+  deviceBrand: string;
+  deviceModel: string;
+  status: string;
+  expectedDeliveryDate: string;
+  branchName: string;
+  orderType: 'repair' | 'software';
+}
+
+async function writePublicTrackingSanitized(
+  sanitized: SanitizedPublicTrackingPayload,
 ): Promise<void> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified || !navigator.onLine) return;
+  if (!user || !user.emailVerified || !isBrowserOnline()) return;
 
-  const cleanCode = repair.repairNumber.trim();
+  const cleanCode = sanitized.repairNumber.trim();
   if (!cleanCode) return;
 
   const path = `publicTracking/${cleanCode}`;
-  const sanitized = buildPublicTrackingSyncPayload(repair, branchName);
+  const createPayload = {
+    ownerUid: user.uid,
+    ...sanitized,
+    updatedAt: serverTimestamp(),
+  };
   try {
     const ref = doc(db, 'publicTracking', cleanCode);
-    let snap;
-    try {
-      snap = await getDocFromServer(ref);
-    } catch {
-      snap = await getDoc(ref);
-    }
+    const snap = await getDoc(ref);
     if (snap.exists()) {
       const existingOwner = snap.data()?.ownerUid;
       if (existingOwner && existingOwner !== user.uid && !isBootstrappedOwnerEmail(user.email)) {
         return;
       }
-      await updateDoc(ref, {
-        deviceBrand: sanitized.deviceBrand,
-        deviceModel: sanitized.deviceModel,
-        status: sanitized.status,
-        expectedDeliveryDate: sanitized.expectedDeliveryDate,
-        branchName: sanitized.branchName,
-        updatedAt: serverTimestamp(),
-      });
+      try {
+        await updateDoc(ref, {
+          deviceBrand: sanitized.deviceBrand,
+          deviceModel: sanitized.deviceModel,
+          status: sanitized.status,
+          expectedDeliveryDate: sanitized.expectedDeliveryDate,
+          branchName: sanitized.branchName,
+          orderType: sanitized.orderType,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (updateErr) {
+        const updateCode =
+          typeof updateErr === 'object' && updateErr !== null && 'code' in updateErr
+            ? String((updateErr as { code?: unknown }).code ?? '').toLowerCase()
+            : '';
+        if (updateCode === 'not-found' || updateCode === 'firestore/not-found') {
+          await setDoc(ref, createPayload);
+        } else {
+          throw updateErr;
+        }
+      }
     } else {
-      await setDoc(ref, {
-        ownerUid: user.uid,
-        ...sanitized,
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, createPayload);
     }
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      // Transient offline state: the tracking record remains queued in pendingSyncQueue
+      // and will be published automatically once Firestore reconnects.
+      return;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export function publishPublicRepairTracking(
-  repair: RepairOrder,
-  branchName: string,
-): Promise<void> {
-  const key = repair.repairNumber.trim();
+function enqueuePublicTrackingWrite(sanitized: SanitizedPublicTrackingPayload): Promise<void> {
+  const key = sanitized.repairNumber.trim();
   if (!key) return Promise.resolve();
   const prev = pendingPublicTrackingWrites.get(key) || Promise.resolve();
   const next = prev
     .catch(() => {})
-    .then(() => writePublicTrackingOnce(repair, branchName));
+    .then(() => writePublicTrackingSanitized(sanitized));
   pendingPublicTrackingWrites.set(key, next);
   next.finally(() => {
     if (pendingPublicTrackingWrites.get(key) === next) {
@@ -262,6 +287,20 @@ export function publishPublicRepairTracking(
   return next;
 }
 
+export function publishPublicRepairTracking(
+  repair: RepairOrder,
+  branchName: string,
+): Promise<void> {
+  return enqueuePublicTrackingWrite(buildPublicTrackingSyncPayload(repair, branchName));
+}
+
+export function publishPublicSoftwareTracking(
+  order: SoftwareOrder,
+  branchName: string,
+): Promise<void> {
+  return enqueuePublicTrackingWrite(buildSoftwarePublicTrackingSyncPayload(order, branchName));
+}
+
 export interface PublicRepairTrackingView {
   repairNumber: string;
   deviceBrand: string;
@@ -269,6 +308,7 @@ export interface PublicRepairTrackingView {
   status: string;
   expectedDeliveryDate: string;
   branchName: string;
+  orderType?: 'repair' | 'software';
   updatedAt?: string;
 }
 
@@ -277,13 +317,16 @@ function mapPublicTrackingDoc(
   fallbackCode: string,
 ): PublicRepairTrackingView {
   const ts = data.updatedAt as Timestamp | undefined;
+  const orderType =
+    data.orderType === 'software' || data.orderType === 'repair' ? data.orderType : undefined;
   return {
     repairNumber: String(data.repairNumber ?? fallbackCode),
     deviceBrand: String(data.deviceBrand ?? ''),
     deviceModel: String(data.deviceModel ?? ''),
-    status: String(data.status ?? 'Received'),
+    status: String(data.status ?? (orderType === 'software' ? 'Pending' : 'Received')),
     expectedDeliveryDate: String(data.expectedDeliveryDate ?? ''),
     branchName: String(data.branchName ?? ''),
+    ...(orderType ? { orderType } : {}),
     updatedAt: ts && typeof ts.toDate === 'function' ? ts.toDate().toISOString() : undefined,
   };
 }
@@ -292,20 +335,36 @@ function findLocalPublicTracking(
   cleanCode: string,
   localState: ERPState,
 ): PublicRepairTrackingView | null {
-  const localMatch = localState.repairs.find(
-    (r) => r.repairNumber.toLowerCase() === cleanCode.toLowerCase(),
-  );
-  if (!localMatch) return null;
-  const branch = localState.branches.find((b) => b.id === localMatch.branchId);
-  return {
-    repairNumber: localMatch.repairNumber,
-    deviceBrand: localMatch.deviceBrand,
-    deviceModel: localMatch.deviceModel,
-    status: localMatch.status,
-    expectedDeliveryDate: localMatch.expectedDeliveryDate,
-    branchName: branch?.name || 'Main Branch',
-    updatedAt: localMatch.updatedAt,
-  };
+  const needle = cleanCode.toLowerCase();
+  const localMatch = localState.repairs.find((r) => r.repairNumber.toLowerCase() === needle);
+  if (localMatch) {
+    const branch = localState.branches.find((b) => b.id === localMatch.branchId);
+    return {
+      repairNumber: localMatch.repairNumber,
+      deviceBrand: localMatch.deviceBrand,
+      deviceModel: localMatch.deviceModel,
+      status: localMatch.status,
+      expectedDeliveryDate: localMatch.expectedDeliveryDate,
+      branchName: branch?.name || 'Main Branch',
+      orderType: 'repair',
+      updatedAt: localMatch.updatedAt,
+    };
+  }
+  const swMatch = localState.softwareOrders.find((o) => o.orderNumber.toLowerCase() === needle);
+  if (swMatch) {
+    const branch = localState.branches.find((b) => b.id === swMatch.branchId);
+    return {
+      repairNumber: swMatch.orderNumber,
+      deviceBrand: swMatch.deviceBrand,
+      deviceModel: swMatch.deviceModel,
+      status: swMatch.completionStatus,
+      expectedDeliveryDate: 'TBD',
+      branchName: branch?.name || 'Main Branch',
+      orderType: 'software',
+      updatedAt: swMatch.updatedAt,
+    };
+  }
+  return null;
 }
 
 export async function fetchPublicRepairTracking(
@@ -405,9 +464,9 @@ function buildShopWriteFields(settings: StoreSettings): Record<string, unknown> 
   };
 }
 
-export async function upsertShopSettingsToCloud(settings: StoreSettings): Promise<void> {
+export async function upsertShopSettingsToCloud(settings: StoreSettings): Promise<boolean> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified || !navigator.onLine) return;
+  if (!user || !user.emailVerified || !isBrowserOnline()) return false;
 
   const shopId = getShopDocIdForUser(user);
   const shopRef = doc(db, 'shops', shopId);
@@ -428,14 +487,18 @@ export async function upsertShopSettingsToCloud(settings: StoreSettings): Promis
         updatedAt: serverTimestamp(),
       });
     }
+    return true;
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, shopPath);
   }
 }
 
-export async function ensureShopDocExists(settings: StoreSettings): Promise<void> {
+export async function ensureShopDocExists(settings: StoreSettings): Promise<boolean> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified || !navigator.onLine) return;
+  if (!user || !user.emailVerified || !isBrowserOnline()) return false;
 
   const shopId = getShopDocIdForUser(user);
   const shopRef = doc(db, 'shops', shopId);
@@ -450,17 +513,31 @@ export async function ensureShopDocExists(settings: StoreSettings): Promise<void
         updatedAt: serverTimestamp(),
       });
     }
+    return true;
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, shopPath);
   }
 }
 
 export async function flushSyncQueueToCloud(
   state: ERPState,
-): Promise<{ syncedCount: number; remainingQueue: SyncMutation[]; syncedAt?: string }> {
+): Promise<{
+  syncedCount: number;
+  remainingQueue: SyncMutation[];
+  syncedAt?: string;
+  deferredOffline?: boolean;
+}> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified || !navigator.onLine || state.pendingSyncQueue.length === 0) {
-    return { syncedCount: 0, remainingQueue: state.pendingSyncQueue };
+  if (!user || !user.emailVerified || !isBrowserOnline() || state.pendingSyncQueue.length === 0) {
+    return {
+      syncedCount: 0,
+      remainingQueue: state.pendingSyncQueue,
+      syncedAt: state.lastSyncedAt,
+      deferredOffline: Boolean(user && user.emailVerified && state.pendingSyncQueue.length > 0 && !isBrowserOnline()),
+    };
   }
 
   const shopId = getShopDocIdForUser(user);
@@ -468,16 +545,23 @@ export async function flushSyncQueueToCloud(
   const hasSettingsMutation = state.pendingSyncQueue.some((m) => m.collection === 'settings');
 
   // Ensure root shop document exists before syncing subcollections; only overwrite settings when explicitly changed
-  if (hasSettingsMutation) {
-    await upsertShopSettingsToCloud(state.settings);
-  } else {
-    await ensureShopDocExists(state.settings);
+  const shopReady = hasSettingsMutation
+    ? await upsertShopSettingsToCloud(state.settings)
+    : await ensureShopDocExists(state.settings);
+  if (!shopReady) {
+    return {
+      syncedCount: 0,
+      remainingQueue: state.pendingSyncQueue,
+      syncedAt: state.lastSyncedAt,
+      deferredOffline: true,
+    };
   }
 
   const remaining: SyncMutation[] = [];
   let syncedCount = 0;
 
-  for (const item of state.pendingSyncQueue) {
+  for (let i = 0; i < state.pendingSyncQueue.length; i += 1) {
+    const item = state.pendingSyncQueue[i];
     const colPath =
       item.collection === 'publicTracking'
         ? `publicTracking/${item.docId}`
@@ -576,6 +660,16 @@ export async function flushSyncQueueToCloud(
       }
       syncedCount += 1;
     } catch (err) {
+      if (isFirestoreOfflineError(err)) {
+        // Stop iterating once Firestore reports offline so we keep all remaining items
+        // queued without burning retry counts or spamming repeated offline errors.
+        return {
+          syncedCount,
+          remainingQueue: [...remaining, ...state.pendingSyncQueue.slice(i)],
+          syncedAt: syncedCount > 0 ? new Date().toISOString() : state.lastSyncedAt,
+          deferredOffline: true,
+        };
+      }
       console.error('Sync mutation failed for', colPath, err);
       remaining.push({ ...item, retries: item.retries + 1 });
     }
@@ -933,7 +1027,7 @@ function applyCloudSubcollection(
 
 export async function pullCloudERPState(localState: ERPState): Promise<ERPState | null> {
   const user = auth.currentUser;
-  if (!user || !user.emailVerified || !navigator.onLine) return null;
+  if (!user || !user.emailVerified || !isBrowserOnline()) return null;
 
   const shopId = getShopDocIdForUser(user);
   const shopPath = `shops/${shopId}`;
@@ -942,6 +1036,9 @@ export async function pullCloudERPState(localState: ERPState): Promise<ERPState 
   try {
     shopSnap = await getDoc(shopRef);
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, shopPath);
   }
   if (!shopSnap.exists() || shopSnap.metadata.hasPendingWrites) {
@@ -959,11 +1056,22 @@ export async function pullCloudERPState(localState: ERPState): Promise<ERPState 
       const snap = await getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }));
     } catch (error) {
+      if (isFirestoreOfflineError(error)) {
+        throw error;
+      }
       handleFirestoreError(error, OperationType.LIST, path);
     }
   };
 
-  const results = await Promise.all(SHOP_SUBCOLLECTIONS.map((name) => readSubcol(name)));
+  let results: CloudDoc[][];
+  try {
+    results = await Promise.all(SHOP_SUBCOLLECTIONS.map((name) => readSubcol(name)));
+  } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return null;
+    }
+    throw error;
+  }
   let nextState: ERPState = {
     ...localState,
     settings: applyShopSettings(localState, shopSnap.data() as Record<string, unknown>),
@@ -983,6 +1091,9 @@ function reportSnapshotError(
   path: string,
   onError?: (err: Error) => void,
 ) {
+  if (isFirestoreOfflineError(error)) {
+    return;
+  }
   try {
     handleFirestoreError(error, operationType, path);
   } catch (wrapped) {
@@ -996,6 +1107,7 @@ export function subscribeToCloudERPState(
   user: { uid: string; email?: string | null; emailVerified: boolean },
   onStateUpdater: (updater: (prev: ERPState) => ERPState) => void,
   onError?: (err: Error) => void,
+  onServerConnected?: () => void,
 ): Unsubscribe {
   if (!user.emailVerified) {
     return () => {};
@@ -1007,6 +1119,8 @@ export function subscribeToCloudERPState(
 
   let disposed = false;
   let subUnsubs: Unsubscribe[] = [];
+  let hadCachedSnapshot = false;
+  let notifiedInitialConnect = false;
 
   const detachSubcollections = () => {
     for (const unsub of subUnsubs) {
@@ -1056,7 +1170,14 @@ export function subscribeToCloudERPState(
     { includeMetadataChanges: true },
     (shopSnap) => {
       if (disposed) return;
-      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+      const isOnline = isBrowserOnline();
+      if (shopSnap.metadata.fromCache) {
+        hadCachedSnapshot = true;
+      } else if (!shopSnap.metadata.hasPendingWrites && (hadCachedSnapshot || !notifiedInitialConnect)) {
+        hadCachedSnapshot = false;
+        notifiedInitialConnect = true;
+        onServerConnected?.();
+      }
       if (shopSnap.exists()) {
         const shopData = shopSnap.data() as Record<string, unknown>;
         const syncedAt =

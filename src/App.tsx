@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Banknote,
   BarChart3,
   Boxes,
   Building2,
@@ -11,6 +10,7 @@ import {
   Menu,
   Moon,
   QrCode,
+  Receipt,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -24,7 +24,6 @@ import {
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   auth,
-  completeGoogleRedirectSignIn,
   logOut,
   signInWithGoogle,
 } from './firebase';
@@ -58,6 +57,7 @@ import {
   flushSyncQueueToCloud,
   loadLocalERPState,
   publishPublicRepairTracking,
+  publishPublicSoftwareTracking,
   pullCloudERPState,
   saveLocalERPState,
   subscribeToCloudERPState,
@@ -73,10 +73,12 @@ import {
   buildSalePayload,
   buildShiftPayload,
   buildSoftwarePayload,
+  buildSoftwarePublicTrackingSyncPayload,
   buildSupplierPayload,
   buildWarrantyPayload,
   filterSyncedQueue,
   formatRepairNumber,
+  formatSoftwareOrderNumber,
   getShopDocIdForUser,
 } from './utils/syncQueue';
 import { createInitialERPState, ROLE_PERMISSION_PRESETS } from './data/seedData';
@@ -90,7 +92,7 @@ import { PosView } from './components/PosView';
 import { InventoryView } from './components/InventoryView';
 import { WarrantyView } from './components/WarrantyView';
 import { CustomersDebtsView } from './components/CustomersDebtsView';
-import { CashRegisterView } from './components/CashRegisterView';
+import { ExpensesView } from './components/ExpensesView';
 import { BranchesStaffView } from './components/BranchesStaffView';
 import { ReportsView } from './components/ReportsView';
 import { SettingsView } from './components/SettingsView';
@@ -133,25 +135,25 @@ function ERPShell() {
     saveLocalERPState(state);
   }, [state]);
 
-  // Listen to Firebase Auth state and finalize any pending redirect sign-in
+  // Listen to Firebase Auth state
   useEffect(() => {
-    let active = true;
-    completeGoogleRedirectSignIn().catch((e) => {
-      if (!active) return;
-      setAuthError(e instanceof Error ? e.message : 'Google sign-in failed.');
-    });
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
+    return onAuthStateChanged(auth, (u) => {
       setAuthUser(u);
       if (u) setAuthError('');
     });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
   }, []);
 
   const syncInFlightRef = useRef(false);
   const syncAgainRef = useRef(false);
+  const offlineRetryTimerRef = useRef<number | null>(null);
+  const offlineRetryAttemptRef = useRef(0);
+
+  const clearOfflineRetryTimer = useCallback(() => {
+    if (offlineRetryTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(offlineRetryTimerRef.current);
+      offlineRetryTimerRef.current = null;
+    }
+  }, []);
 
   const syncPendingQueue = useCallback(async () => {
     const user = auth.currentUser;
@@ -164,22 +166,48 @@ function ERPShell() {
     const attemptedQueue = snapshotState.pendingSyncQueue;
     if (attemptedQueue.length === 0) return;
 
+    clearOfflineRetryTimer();
     syncInFlightRef.current = true;
+    let deferredOffline = false;
     try {
       const res = await flushSyncQueueToCloud(snapshotState);
+      deferredOffline = Boolean(res.deferredOffline);
       setAuthError('');
       if (res.syncedCount > 0) {
+        offlineRetryAttemptRef.current = 0;
         setState((prev) => ({
           ...prev,
           pendingSyncQueue: filterSyncedQueue(prev.pendingSyncQueue, attemptedQueue, res.remainingQueue),
           lastSyncedAt: res.syncedAt,
         }));
       }
+      if (!deferredOffline) {
+        offlineRetryAttemptRef.current = 0;
+      } else if (
+        typeof window !== 'undefined' &&
+        (typeof document === 'undefined' || document.visibilityState === 'visible') &&
+        offlineRetryAttemptRef.current < 3
+      ) {
+        const delayMs = 10_000 * 2 ** offlineRetryAttemptRef.current;
+        offlineRetryAttemptRef.current += 1;
+        offlineRetryTimerRef.current = window.setTimeout(() => {
+          offlineRetryTimerRef.current = null;
+          if (
+            auth.currentUser?.emailVerified &&
+            navigator.onLine &&
+            stateRef.current.pendingSyncQueue.length > 0
+          ) {
+            void syncPendingQueue();
+          }
+        }, delayMs);
+      }
     } catch {
       setAuthError('Cloud sync could not complete. Your changes remain saved locally.');
     } finally {
       syncInFlightRef.current = false;
-      if (
+      if (deferredOffline) {
+        syncAgainRef.current = false;
+      } else if (
         syncAgainRef.current &&
         auth.currentUser?.emailVerified &&
         navigator.onLine &&
@@ -189,11 +217,12 @@ function ERPShell() {
         void syncPendingQueue();
       }
     }
-  }, []);
+  }, [clearOfflineRetryTimer]);
 
   const handleSyncNow = useCallback(async () => {
     const user = auth.currentUser;
     if (!user || !user.emailVerified || !navigator.onLine) return;
+    offlineRetryAttemptRef.current = 0;
     await syncPendingQueue();
     try {
       const merged = await pullCloudERPState(stateRef.current);
@@ -220,8 +249,14 @@ function ERPShell() {
       () => {
         setAuthError('Live sync paused due to a permissions or network issue. Changes remain saved locally.');
       },
+      () => {
+        offlineRetryAttemptRef.current = 0;
+        if (stateRef.current.pendingSyncQueue.length > 0) {
+          void syncPendingQueue();
+        }
+      },
     );
-  }, [authUid, authEmail, authVerified, isStandaloneTrack]);
+  }, [authUid, authEmail, authVerified, isStandaloneTrack, syncPendingQueue]);
 
   // Flush pending local mutations immediately whenever queued, edited, online, or signed in
   const pendingQueueSignature = useMemo(
@@ -231,8 +266,29 @@ function ERPShell() {
 
   useEffect(() => {
     if (!authUid || !authVerified || !isOnline || isStandaloneTrack || !pendingQueueSignature) return;
+    offlineRetryAttemptRef.current = 0;
     syncPendingQueue().catch(() => {});
   }, [authUid, authVerified, isOnline, isStandaloneTrack, pendingQueueSignature, syncPendingQueue]);
+
+  // Retry any deferred offline mutations when returning to the app tab/window
+  useEffect(() => {
+    if (!authUid || !authVerified || isStandaloneTrack) return;
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        navigator.onLine &&
+        stateRef.current.pendingSyncQueue.length > 0
+      ) {
+        offlineRetryAttemptRef.current = 0;
+        void syncPendingQueue();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearOfflineRetryTimer();
+    };
+  }, [authUid, authVerified, isStandaloneTrack, syncPendingQueue, clearOfflineRetryTimer]);
 
   const activeEmployee = useMemo(
     () =>
@@ -814,7 +870,11 @@ function ERPShell() {
 
     const newOrder: SoftwareOrder = {
       id: `soft-${Date.now()}`,
-      orderNumber: `SW-${now.slice(0, 4)}-${301 + state.softwareOrders.length}`,
+      orderNumber: formatSoftwareOrderNumber(
+        now.slice(0, 4),
+        301 + state.softwareOrders.length,
+        authUser,
+      ),
       branchId: payload.branchId,
       customerId,
       customerName: cleanName,
@@ -869,12 +929,21 @@ function ERPShell() {
             )
           : prev.shifts;
 
+      const branchName =
+        prev.branches.find((b) => b.id === payload.branchId)?.name || 'Main Branch';
       let queue = enqueueMutation(prev.pendingSyncQueue, {
         id: `sync-${newOrder.id}`,
         collection: 'softwareOrders',
         docId: newOrder.id,
         action: 'upsert',
         payload: buildSoftwarePayload(newOrder),
+      });
+      queue = enqueueMutation(queue, {
+        id: `sync-pub-${newOrder.orderNumber}`,
+        collection: 'publicTracking',
+        docId: newOrder.orderNumber,
+        action: 'upsert',
+        payload: buildSoftwarePublicTrackingSyncPayload(newOrder, branchName),
       });
       const syncedCust = updatedCustomers.find((c) => c.id === customerId);
       if (syncedCust && syncedCust.id !== 'cust-walkin') {
@@ -922,6 +991,9 @@ function ERPShell() {
         ],
       };
     });
+    const createdBranchName =
+      state.branches.find((b) => b.id === payload.branchId)?.name || 'Main Branch';
+    publishPublicSoftwareTracking(newOrder, createdBranchName).catch(() => {});
     return newOrder;
   };
 
@@ -931,6 +1003,16 @@ function ERPShell() {
     markPaid?: boolean,
   ) => {
     const now = new Date().toISOString();
+    const currentTarget = state.softwareOrders.find((o) => o.id === orderId);
+    if (!currentTarget) return;
+    const branchName =
+      state.branches.find((b) => b.id === currentTarget.branchId)?.name || 'Main Branch';
+    const nextTrackingOrder: SoftwareOrder = {
+      ...currentTarget,
+      completionStatus,
+      updatedAt: now,
+    };
+
     mutateState((prev) => {
       const target = prev.softwareOrders.find((o) => o.id === orderId);
       if (!target) return prev;
@@ -982,6 +1064,13 @@ function ERPShell() {
         action: 'upsert',
         payload: buildSoftwarePayload(updatedOrder),
       });
+      queue = enqueueMutation(queue, {
+        id: `sync-pub-${updatedOrder.orderNumber}`,
+        collection: 'publicTracking',
+        docId: updatedOrder.orderNumber,
+        action: 'upsert',
+        payload: buildSoftwarePublicTrackingSyncPayload(updatedOrder, branchName),
+      });
       if (collected > 0) {
         const cust = updatedCustomers.find((c) => c.id === target.customerId);
         if (cust && cust.id !== 'cust-walkin') {
@@ -1015,6 +1104,7 @@ function ERPShell() {
         pendingSyncQueue: queue,
       };
     });
+    publishPublicSoftwareTracking(nextTrackingOrder, branchName).catch(() => {});
   };
 
   const handleCompleteSale: React.ComponentProps<typeof PosView>['onCompleteSale'] = (payload) => {
@@ -1679,7 +1769,7 @@ function ERPShell() {
       icon: Users,
       visible: activeEmployee.permissions.viewCustomerDebts,
     },
-    { id: 'cash', label: t.nav.cash, icon: Banknote, visible: true },
+    { id: 'expenses', label: t.nav.cash, icon: Receipt, visible: true },
     {
       id: 'branches',
       label: t.nav.branches,
@@ -1701,13 +1791,13 @@ function ERPShell() {
     { id: 'repairs', label: t.nav.repairs, icon: Wrench },
     { id: 'pos', label: t.nav.pos, icon: ShoppingBag },
     { id: 'inventory', label: t.nav.inventory, icon: Boxes },
-    { id: 'cash', label: t.nav.cash, icon: Banknote },
+    { id: 'expenses', label: t.nav.cash, icon: Receipt },
   ];
 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-e border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 no-print">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-e border-slate-200 dark:border-slate-800 bg-paper dark:bg-slate-900 shrink-0 no-print">
         <div className="h-16 px-4 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800">
           <img
             src={state.settings.logoUrl}
@@ -1751,7 +1841,7 @@ function ERPShell() {
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-72 max-w-[80vw] bg-white dark:bg-slate-900 h-full p-4 flex flex-col space-y-3 z-10">
+          <div className="relative w-72 max-w-[80vw] bg-paper dark:bg-slate-900 h-full p-4 flex flex-col space-y-3 z-10">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <span className="font-semibold text-sm">{state.settings.storeName}</span>
               <button
@@ -1793,7 +1883,7 @@ function ERPShell() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar (3-zone contract) */}
-        <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between gap-4 no-print">
+        <header className="sticky top-0 z-30 h-14 bg-paper/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between gap-4 no-print">
           {/* Zone 1: Menu / Branch Selector */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -1850,7 +1940,7 @@ function ERPShell() {
                   settings: { ...prev.settings, language: e.target.value as 'ckb' | 'en' | 'ar' },
                 }))
               }
-              className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5"
+              className="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 px-2 py-1.5"
             >
               <option value="ckb">کوردی</option>
               <option value="en">EN</option>
@@ -1905,7 +1995,7 @@ function ERPShell() {
                     setAuthError(e instanceof Error ? e.message : 'Sign-in cancelled');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 whitespace-nowrap transition-colors"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t.common.signInGoogle}</span>
@@ -1934,6 +2024,7 @@ function ERPShell() {
             <RepairsView
               state={state}
               isSignedIn={authVerified}
+              permissions={activeEmployee.permissions}
               onCreateRepair={handleCreateRepair}
               onUpdateStatus={handleUpdateRepairStatus}
               onUpdateRepairDetails={handleUpdateRepairDetails}
@@ -1943,6 +2034,7 @@ function ERPShell() {
           {activeTab === 'software' && (
             <SoftwareView
               state={state}
+              isSignedIn={authVerified}
               onCreateSoftware={handleCreateSoftware}
               onUpdateSoftwareStatus={handleUpdateSoftwareStatus}
             />
@@ -2206,122 +2298,9 @@ function ERPShell() {
               }}
             />
           )}
-          {activeTab === 'cash' && (
-            <CashRegisterView
+          {activeTab === 'expenses' && (
+            <ExpensesView
               state={state}
-              onOpenShift={(branchId, openingBalance) => {
-                const now = new Date().toISOString();
-                const newShift = {
-                  id: `shift-${Date.now()}`,
-                  branchId,
-                  employeeId: activeEmployee.id,
-                  employeeName: activeEmployee.name,
-                  openingBalance: roundMoney(openingBalance),
-                  cashDeposits: 0,
-                  cashWithdrawals: 0,
-                  status: 'Open' as const,
-                  openedAt: now,
-                  notes: 'Opened register shift',
-                  movements: [
-                    {
-                      id: `smov-${Date.now()}`,
-                      type: 'opening' as const,
-                      amount: roundMoney(openingBalance),
-                      description: 'Opening cash float',
-                      employeeName: activeEmployee.name,
-                      branchId,
-                      at: now,
-                    },
-                  ],
-                };
-                mutateState((prev) => ({
-                  ...prev,
-                  shifts: [newShift, ...prev.shifts],
-                  pendingSyncQueue: enqueueMutation(prev.pendingSyncQueue, {
-                    id: `sync-${newShift.id}`,
-                    collection: 'shifts',
-                    docId: newShift.id,
-                    action: 'upsert',
-                    payload: buildShiftPayload(newShift),
-                  }),
-                }));
-              }}
-              onCloseShift={(shiftId, actualBalance, notes) => {
-                const now = new Date().toISOString();
-                mutateState((prev) => {
-                  const target = prev.shifts.find((sh) => sh.id === shiftId);
-                  if (!target) return prev;
-                  const expected = target.movements.reduce((acc, m) => {
-                    if (
-                      m.type === 'withdrawal' ||
-                      m.type === 'supplier_out' ||
-                      m.type === 'expense_cash'
-                    ) {
-                      return acc - m.amount;
-                    }
-                    if (m.type === 'closing') return acc;
-                    return acc + m.amount;
-                  }, 0);
-                  const closedShift = {
-                    ...target,
-                    actualBalance: roundMoney(actualBalance),
-                    difference: roundMoney(actualBalance - expected),
-                    status: 'Closed' as const,
-                    closedAt: now,
-                    notes,
-                  };
-                  return {
-                    ...prev,
-                    shifts: prev.shifts.map((sh) => (sh.id === shiftId ? closedShift : sh)),
-                    pendingSyncQueue: enqueueMutation(prev.pendingSyncQueue, {
-                      id: `sync-${closedShift.id}`,
-                      collection: 'shifts',
-                      docId: closedShift.id,
-                      action: 'upsert',
-                      payload: buildShiftPayload(closedShift),
-                    }),
-                  };
-                });
-              }}
-              onCashMovement={(shiftId, type, amount, description) => {
-                const now = new Date().toISOString();
-                mutateState((prev) => {
-                  const target = prev.shifts.find((sh) => sh.id === shiftId);
-                  if (!target) return prev;
-                  const updatedShift = {
-                    ...target,
-                    cashDeposits:
-                      type === 'deposit' ? target.cashDeposits + amount : target.cashDeposits,
-                    cashWithdrawals:
-                      type === 'withdrawal'
-                        ? target.cashWithdrawals + amount
-                        : target.cashWithdrawals,
-                    movements: [
-                      ...target.movements,
-                      {
-                        id: `smov-${Date.now()}`,
-                        type,
-                        amount: roundMoney(amount),
-                        description,
-                        employeeName: activeEmployee.name,
-                        branchId: target.branchId,
-                        at: now,
-                      },
-                    ],
-                  };
-                  return {
-                    ...prev,
-                    shifts: prev.shifts.map((sh) => (sh.id === shiftId ? updatedShift : sh)),
-                    pendingSyncQueue: enqueueMutation(prev.pendingSyncQueue, {
-                      id: `sync-${updatedShift.id}`,
-                      collection: 'shifts',
-                      docId: updatedShift.id,
-                      action: 'upsert',
-                      payload: buildShiftPayload(updatedShift),
-                    }),
-                  };
-                });
-              }}
               onAddExpense={(payload) => {
                 const now = new Date().toISOString();
                 const newExpense = {
@@ -2333,55 +2312,33 @@ function ERPShell() {
                   amount: roundMoney(payload.amount),
                   paymentMethod: 'Cash' as const,
                   employeeName: activeEmployee.name,
-                  date: now.slice(0, 10),
+                  date: payload.date || now.slice(0, 10),
                   createdAt: now,
                 };
-                mutateState((prev) => {
-                  const updatedShifts = prev.shifts.map((sh) =>
-                    sh.status === 'Open' && sh.branchId === payload.branchId
-                      ? {
-                          ...sh,
-                          movements: [
-                            ...sh.movements,
-                            {
-                              id: `smov-${Date.now()}`,
-                              type: 'expense_cash' as const,
-                              amount: newExpense.amount,
-                              description: `Expense: ${newExpense.description}`,
-                              employeeName: activeEmployee.name,
-                              branchId: payload.branchId,
-                              at: now,
-                            },
-                          ],
-                        }
-                      : sh,
-                  );
-                  let queue = enqueueMutation(prev.pendingSyncQueue, {
+                mutateState((prev) => ({
+                  ...prev,
+                  expenses: [newExpense, ...prev.expenses],
+                  pendingSyncQueue: enqueueMutation(prev.pendingSyncQueue, {
                     id: `sync-${newExpense.id}`,
                     collection: 'expenses',
                     docId: newExpense.id,
                     action: 'upsert',
                     payload: buildExpensePayload(newExpense, activeEmployee.id),
-                  });
-                  const openShift = updatedShifts.find(
-                    (sh) => sh.status === 'Open' && sh.branchId === payload.branchId,
-                  );
-                  if (openShift) {
-                    queue = enqueueMutation(queue, {
-                      id: `sync-${openShift.id}`,
-                      collection: 'shifts',
-                      docId: openShift.id,
-                      action: 'upsert',
-                      payload: buildShiftPayload(openShift),
-                    });
-                  }
-                  return {
-                    ...prev,
-                    expenses: [newExpense, ...prev.expenses],
-                    shifts: updatedShifts,
-                    pendingSyncQueue: queue,
-                  };
-                });
+                  }),
+                }));
+              }}
+              onDeleteExpense={(expenseId) => {
+                mutateState((prev) => ({
+                  ...prev,
+                  expenses: prev.expenses.filter((ex) => ex.id !== expenseId),
+                  pendingSyncQueue: enqueueMutation(prev.pendingSyncQueue, {
+                    id: `sync-${expenseId}`,
+                    collection: 'expenses',
+                    docId: expenseId,
+                    action: 'delete',
+                    payload: {},
+                  }),
+                }));
               }}
             />
           )}
@@ -2503,8 +2460,11 @@ function ERPShell() {
                 }
               }}
               onResetAllData={() => {
-                const repairCodes = stateRef.current.repairs.map((r) => r.repairNumber);
-                clearCloudERPData(repairCodes).catch(() => {});
+                const trackingCodes = [
+                  ...stateRef.current.repairs.map((r) => r.repairNumber),
+                  ...stateRef.current.softwareOrders.map((o) => o.orderNumber),
+                ];
+                clearCloudERPData(trackingCodes).catch(() => {});
                 setState((prev) => ({
                   ...createInitialERPState(),
                   settings: prev.settings,
@@ -2517,7 +2477,7 @@ function ERPShell() {
         {/* Mobile Bottom Navigation Bar (<= 15% viewport height, 44px+ hitboxes) */}
         <nav
           aria-label="Mobile navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-paper/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center no-print"
         >
           {mobileBottomTabs.map((tab) => {
             const Icon = tab.icon;

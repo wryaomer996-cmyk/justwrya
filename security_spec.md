@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. Every document inside `/shops/{shopId}` and its subcollections belongs to an authenticated verified owner (`ownerUid == request.auth.uid`) or verified shop staff member, with bootstrapped owner `brwaomar08@gmail.com` (`email_verified == true`).
-2. `publicTracking/{trackingCode}` documents contain strictly non-PII status fields (`repairNumber`, `deviceBrand`, `deviceModel`, `status`, `expectedDeliveryDate`, `branchName`, `updatedAt`, `ownerUid`) and only allow single-document `get` (never `list`) so unauthenticated customers scanning a QR code can only view their exact repair number.
+2. `publicTracking/{trackingCode}` documents contain strictly non-PII status fields (`repairNumber`, `deviceBrand`, `deviceModel`, `status`, `expectedDeliveryDate`, `branchName`, optional `orderType`, `updatedAt`, `ownerUid`) and only allow single-document `get` (never `list`) so unauthenticated customers scanning a QR code can only view their exact repair or software order number.
 3. Terminal states (`Delivered` on `repairs`, `Completed` on `sales` unless admin override) cannot be overwritten arbitrarily by non-admin callers.
 4. `ownerUid` and `createdAt` are immutable after document creation.
 5. Every string field is strictly bounded by `.size()` limits to prevent storage exhaustion.

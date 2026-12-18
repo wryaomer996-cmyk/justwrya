@@ -160,7 +160,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
           <input
@@ -187,7 +187,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               onClick={() => setTypeFilter(key)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
                 typeFilter === key
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -197,7 +197,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -345,7 +345,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       </div>
 
       {/* Stock Movement Log */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+      <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
           Stock Movement History
         </h2>
@@ -378,7 +378,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-lg bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h2 className="text-base font-semibold">{t.pos.addProduct}</h2>
             <form onSubmit={handleCreate} className="space-y-3">
               <input
@@ -387,7 +387,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Product Name *"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -395,21 +395,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
                   placeholder="SKU"
-                  className="px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 />
                 <input
                   type="text"
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   placeholder="Barcode"
-                  className="px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <select
                   value={itemType}
                   onChange={(e) => setItemType(e.target.value as 'accessory' | 'spare_part')}
-                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 >
                   <option value="accessory">Accessory</option>
                   <option value="spare_part">Spare Part</option>
@@ -417,7 +417,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as AccessoryCategory)}
-                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 >
                   {ALL_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -428,7 +428,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <select
                   value={branchId}
                   onChange={(e) => setBranchId(e.target.value)}
-                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 >
                   {state.branches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -446,7 +446,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -457,7 +457,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={sellingPrice}
                     onChange={(e) => setSellingPrice(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -467,7 +467,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -477,7 +477,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={minStock}
                     onChange={(e) => setMinStock(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
               </div>
@@ -503,7 +503,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {editItem && onUpdateInventoryItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h3 className="text-base font-semibold">
               {t.common.edit} · {editItem.sku}
             </h3>
@@ -527,12 +527,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
               />
               <select
                 value={editCat}
                 onChange={(e) => setEditCat(e.target.value as AccessoryCategory)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
               >
                 {ALL_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -549,7 +549,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={editCost}
                     onChange={(e) => setEditCost(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -560,7 +560,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={editSell}
                     onChange={(e) => setEditSell(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -570,7 +570,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={editMin}
                     onChange={(e) => setEditMin(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
               </div>
@@ -596,7 +596,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {restockItem && onRestockFromSupplier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h3 className="text-base font-semibold">Restock / PO · {restockItem.name}</h3>
             <form
               onSubmit={(e) => {
@@ -620,7 +620,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <select
                   value={restockSupplierId}
                   onChange={(e) => setRestockSupplierId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                 >
                   <option value="">-- Direct Stock Entry --</option>
                   {state.suppliers.map((s) => (
@@ -639,7 +639,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     required
                     value={restockQty}
                     onChange={(e) => setRestockQty(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -650,7 +650,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     min={0}
                     value={restockCost}
                     onChange={(e) => setRestockCost(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
                   />
                 </div>
                 <div>
@@ -662,7 +662,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     disabled={!restockSupplierId}
                     value={restockPaid}
                     onChange={(e) => setRestockPaid(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 disabled:opacity-50"
+                    className="w-full px-2.5 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -671,7 +671,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 value={restockNote}
                 onChange={(e) => setRestockNote(e.target.value)}
                 placeholder="Invoice / PO Note"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -695,12 +695,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {transferItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+          <div className="w-full max-w-sm bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
             <h3 className="text-sm font-semibold">Transfer Stock · {transferItem.name}</h3>
             <select
               value={transferBranch}
               onChange={(e) => setTransferBranch(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             >
               {state.branches
                 .filter((b) => b.id !== transferItem.branchId)
@@ -716,7 +716,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               max={transferItem.quantity}
               value={transferQty}
               onChange={(e) => setTransferQty(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950"
             />
             <div className="flex justify-end gap-2">
               <button

@@ -262,7 +262,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
               onClick={() => setTab('customers')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 tab === 'customers'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -273,7 +273,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
               onClick={() => setTab('suppliers')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 tab === 'suppliers'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-paper dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -298,7 +298,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
           <input
@@ -329,7 +329,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
       </div>
 
       {tab === 'customers' ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -408,7 +408,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -487,7 +487,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
 
       {showAddCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {copy.addCustomerTitle}
             </h2>
@@ -526,7 +526,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={cName}
                   onChange={(e) => setCName(e.target.value)}
                   placeholder={copy.customerNamePlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -540,7 +540,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={cPhone}
                   onChange={(e) => setCPhone(e.target.value)}
                   placeholder={copy.phonePlaceholder}
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -553,7 +553,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={cNotes}
                   onChange={(e) => setCNotes(e.target.value)}
                   placeholder={copy.notesPlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -575,7 +575,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
 
       {showAddSupplier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-md bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {copy.addSupplierTitle}
             </h2>
@@ -615,7 +615,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={sName}
                   onChange={(e) => setSName(e.target.value)}
                   placeholder={copy.supplierNamePlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -628,7 +628,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={sCompany}
                   onChange={(e) => setSCompany(e.target.value)}
                   placeholder={copy.companyPlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -642,7 +642,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={sPhone}
                   onChange={(e) => setSPhone(e.target.value)}
                   placeholder={copy.phonePlaceholder}
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -658,7 +658,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={sDebt}
                   onChange={(e) => setSDebt(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -680,7 +680,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
 
       {paymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+          <div className="w-full max-w-sm bg-paper dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 {paymentModal.type === 'customer' ? copy.collectDebtTitle : copy.paySupplierTitle}{' '}
@@ -716,7 +716,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   max={paymentModal.balance}
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
@@ -727,7 +727,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   id="debt-pay-method"
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   <option value="Cash">{copy.methods.Cash}</option>
                   <option value="Card">{copy.methods.Card}</option>
@@ -744,7 +744,7 @@ export const CustomersDebtsView: React.FC<CustomersDebtsViewProps> = ({
                   value={payNote}
                   onChange={(e) => setPayNote(e.target.value)}
                   placeholder={copy.paymentNotePlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-paper dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
