@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Root tenant workspace storing shop branding, currency, tax, warranty, and loyalty configuration.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "taxRate": { "type": "number" },
+        "defaultWarrantyDays": { "type": "integer" },
+        "pointsPerUnit": { "type": "number" },
+        "pointRedeemValue": { "type": "number" },
+        "language": { "type": "string", "enum": ["ckb", "en", "ar"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "publicTrackingUrl": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "currency", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Physical store branch location.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 200 },
+        "isMain": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "city", "isMain", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Staff account with role and granular module visibility permissions.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["Owner", "Administrator", "Repair Technician", "Software Technician", "Sales Employee", "Accountant", "Branch Manager"] },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "commissionRate": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "role", "branchId", "active", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Centralized customer profile with loyalty points and debt tracking.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "loyaltyPoints": { "type": "number" },
+        "totalEarnedPoints": { "type": "number" },
+        "totalRedeemedPoints": { "type": "number" },
+        "outstandingDebt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "phone", "loyaltyPoints", "outstandingDebt", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Inventory and spare parts supplier profile with payable tracking.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "outstandingDebt": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "phone", "outstandingDebt", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Accessory product or repair spare part with barcode and branch stock.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "barcode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "itemType": { "type": "string", "enum": ["accessory", "spare_part"] },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "purchasePrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "minStock": { "type": "integer" },
+        "damagedCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "sku", "barcode", "name", "category", "itemType", "branchId", "purchasePrice", "sellingPrice", "quantity", "createdAt", "updatedAt"]
+    },
+    "RepairOrder": {
+      "title": "RepairOrder",
+      "description": "Mobile repair ticket with IMEI, parts cost, payments, and QR tracking code.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "repairNumber": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceBrand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "deviceModel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imei": { "type": "string", "maxLength": 32 },
+        "problemDescription": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "servicePrice": { "type": "number" },
+        "partsCost": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Received", "Diagnosing", "In Progress", "Waiting for Parts", "Completed", "Delivered"] },
+        "expectedDeliveryDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "repairNumber", "branchId", "customerId", "deviceBrand", "deviceModel", "problemDescription", "servicePrice", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "SoftwareOrder": {
+      "title": "SoftwareOrder",
+      "description": "Mobile software & programming service order.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceBrand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "deviceModel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "serviceCost": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "completionStatus": { "type": "string", "enum": ["Pending", "In Progress", "Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "orderNumber", "branchId", "customerId", "deviceBrand", "deviceModel", "category", "sellingPrice", "completionStatus", "createdAt", "updatedAt"]
+    },
+    "SaleOrder": {
+      "title": "SaleOrder",
+      "description": "Accessories POS sale or return invoice.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "total": { "type": "number" },
+        "costOfGoods": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Card", "Mobile Wallet", "Credit"] },
+        "status": { "type": "string", "enum": ["Completed", "Returned", "Partial Return"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "invoiceNumber", "branchId", "total", "costOfGoods", "paidAmount", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "WarrantyRecord": {
+      "title": "WarrantyRecord",
+      "description": "IMEI and service warranty certificate.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "receiptNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "imei": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "expirationDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Active", "Expired", "Claimed", "Void"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "receiptNumber", "imei", "customerId", "branchId", "startDate", "expirationDate", "status", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business or department operating expense.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "department": { "type": "string", "enum": ["Shared", "Repair", "Software", "Accessories"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "branchId", "department", "category", "description", "amount", "date", "createdAt"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Cash register shift reconciliation record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "openingBalance": { "type": "number" },
+        "expectedBalance": { "type": "number" },
+        "actualBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["Open", "Closed"] },
+        "openedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "branchId", "employeeId", "openingBalance", "expectedBalance", "status", "openedAt"]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "Sanitized customer-facing repair tracking card with zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "repairNumber": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceBrand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "deviceModel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Received", "Diagnosing", "In Progress", "Waiting for Parts", "Completed", "Delivered"] },
+        "expectedDeliveryDate": { "type": "string", "maxLength": 32 },
+        "branchName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "repairNumber", "deviceBrand", "deviceModel", "status", "expectedDeliveryDate", "branchName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Shop root configuration and settings."
+    },
+    "/shops/{shopId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Store branches belonging to a shop."
+    },
+    "/shops/{shopId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employees and RBAC permission profiles."
+    },
+    "/shops/{shopId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Centralized customer database."
+    },
+    "/shops/{shopId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Suppliers and payable accounts."
+    },
+    "/shops/{shopId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Accessories and spare parts inventory."
+    },
+    "/shops/{shopId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairOrder" },
+      "description": "Mobile repair orders."
+    },
+    "/shops/{shopId}/softwareOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/SoftwareOrder" },
+      "description": "Mobile software service orders."
+    },
+    "/shops/{shopId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleOrder" },
+      "description": "Accessories POS sales and returns."
+    },
+    "/shops/{shopId}/warranties/{warrantyId}": {
+      "schema": { "$ref": "#/entities/WarrantyRecord" },
+      "description": "IMEI and service warranty records."
+    },
+    "/shops/{shopId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Operating expenses."
+    },
+    "/shops/{shopId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/Shift" },
+      "description": "Cash register shift records."
+    },
+    "/publicTracking/{trackingCode}": {
+      "schema": { "$ref": "#/entities/PublicTracking" },
+      "description": "Public QR repair status lookup without PII."
+    }
+  }
+}
