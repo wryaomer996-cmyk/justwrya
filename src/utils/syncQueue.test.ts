@@ -20,6 +20,7 @@ import {
   getShopDocIdForUser,
   isBootstrappedOwnerEmail,
   reconcileCollection,
+  shouldAttachShopSubcollections,
 } from './syncQueue';
 import { ROLE_PERMISSION_PRESETS } from '../data/seedData';
 import type {
@@ -313,6 +314,22 @@ test('getShopDocIdForUser keeps main-shop for owner and isolates other verified 
     getShopDocIdForUser({ uid: 'bad/uid..chars', email: 'other@example.com' }),
     'shop-baduidchars',
   );
+});
+
+test('shouldAttachShopSubcollections waits until shop doc is confirmed when online or pending', () => {
+  // Missing doc never attaches
+  assert.equal(shouldAttachShopSubcollections(false, false, false, true), false);
+  assert.equal(shouldAttachShopSubcollections(false, false, true, false), false);
+  // Pending optimistic local write never attaches (prevents Listen-vs-Write permission race)
+  assert.equal(shouldAttachShopSubcollections(true, true, true, true), false);
+  assert.equal(shouldAttachShopSubcollections(true, true, false, true), false);
+  assert.equal(shouldAttachShopSubcollections(true, true, true, false), false);
+  // Online cached snapshot waits for server confirmation
+  assert.equal(shouldAttachShopSubcollections(true, false, true, true), false);
+  // Confirmed server snapshot attaches online
+  assert.equal(shouldAttachShopSubcollections(true, false, false, true), true);
+  // Confirmed (non-pending) cached snapshot attaches while offline
+  assert.equal(shouldAttachShopSubcollections(true, false, true, false), true);
 });
 
 test('formatRepairNumber adds tenant suffix for non-owner users to avoid publicTracking collisions', () => {

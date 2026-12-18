@@ -21,3 +21,4 @@
 11. Unauthenticated write to `/publicTracking/REP-1001`
 12. Cross-tenant `list` query on `/shops/otherShop/sales` by non-member
 13. Tenant squatting / probing `/shops/main-shop` or `/shops/shop-victim` `get` or `create` by a different verified user (non-owner users may only access `/shops/shop-${request.auth.uid}` or shops where they are an explicit member)
+14. Unfiltered `list` query on `/shops/shop-${request.auth.uid}/repairs` without `where('ownerUid', '==', request.auth.uid)` (rule requires `resource.data.ownerUid == request.auth.uid` even on own shop path)

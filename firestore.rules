@@ -315,7 +315,7 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/shops/$(shopId)/employees/$(request.auth.uid))
         ))
       );
-      allow list: if isSignedIn() && (isBootstrappedOwner() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isBootstrappedOwner() || resource.data.ownerUid == request.auth.uid);
       allow create: if isSignedIn() && isValidId(shopId) && isValidShop(incoming())
         && (isBootstrappedOwner() || isOwnShopId(shopId))
         && incoming().ownerUid == request.auth.uid
@@ -331,7 +331,7 @@ service cloud.firestore {
 
       match /branches/{branchId} {
         allow get: if isSignedIn() && isValidId(branchId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(branchId) && isValidBranch(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -347,7 +347,7 @@ service cloud.firestore {
 
       match /employees/{employeeId} {
         allow get: if isSignedIn() && isValidId(employeeId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(employeeId) && isValidEmployee(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -363,7 +363,7 @@ service cloud.firestore {
 
       match /customers/{customerId} {
         allow get: if isSignedIn() && isValidId(customerId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(customerId) && isValidCustomer(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -379,7 +379,7 @@ service cloud.firestore {
 
       match /suppliers/{supplierId} {
         allow get: if isSignedIn() && isValidId(supplierId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(supplierId) && isValidSupplier(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -395,7 +395,7 @@ service cloud.firestore {
 
       match /inventory/{itemId} {
         allow get: if isSignedIn() && isValidId(itemId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(itemId) && isValidInventoryItem(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -411,7 +411,7 @@ service cloud.firestore {
 
       match /repairs/{repairId} {
         allow get: if isSignedIn() && isValidId(repairId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(repairId) && isValidRepairOrder(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -427,7 +427,7 @@ service cloud.firestore {
 
       match /softwareOrders/{orderId} {
         allow get: if isSignedIn() && isValidId(orderId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(orderId) && isValidSoftwareOrder(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -443,7 +443,7 @@ service cloud.firestore {
 
       match /sales/{saleId} {
         allow get: if isSignedIn() && isValidId(saleId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(saleId) && isValidSaleOrder(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -459,7 +459,7 @@ service cloud.firestore {
 
       match /warranties/{warrantyId} {
         allow get: if isSignedIn() && isValidId(warrantyId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(warrantyId) && isValidWarranty(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time
@@ -475,7 +475,7 @@ service cloud.firestore {
 
       match /expenses/{expenseId} {
         allow get: if isSignedIn() && isValidId(expenseId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(expenseId) && isValidExpense(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().createdAt == request.time;
@@ -485,7 +485,7 @@ service cloud.firestore {
 
       match /shifts/{shiftId} {
         allow get: if isSignedIn() && isValidId(shiftId) && isShopOwnerOrMember(shopId);
-        allow list: if isSignedIn() && (isBootstrappedOwner() || (existing().ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
+        allow list: if isSignedIn() && (isBootstrappedOwner() || (isOwnShopId(shopId) && resource.data.ownerUid == request.auth.uid) || (resource.data.ownerUid == request.auth.uid && isShopOwnerOrMember(shopId)));
         allow create: if isSignedIn() && isValidId(shiftId) && isValidShift(incoming()) && isShopOwnerOrMember(shopId)
           && incoming().ownerUid == request.auth.uid
           && incoming().openedAt == request.time;

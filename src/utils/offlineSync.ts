@@ -41,6 +41,7 @@ import {
   getShopDocIdForUser,
   isBootstrappedOwnerEmail,
   reconcileCollection,
+  shouldAttachShopSubcollections,
 } from './syncQueue';
 
 export { enqueueMutation, getShopDocIdForUser, isBootstrappedOwnerEmail };
@@ -943,7 +944,7 @@ export async function pullCloudERPState(localState: ERPState): Promise<ERPState 
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, shopPath);
   }
-  if (!shopSnap.exists()) {
+  if (!shopSnap.exists() || shopSnap.metadata.hasPendingWrites) {
     return null;
   }
 
@@ -1052,17 +1053,31 @@ export function subscribeToCloudERPState(
 
   const unsubShop = onSnapshot(
     doc(db, 'shops', shopId),
+    { includeMetadataChanges: true },
     (shopSnap) => {
       if (disposed) return;
+      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
       if (shopSnap.exists()) {
         const shopData = shopSnap.data() as Record<string, unknown>;
-        const syncedAt = shopSnap.metadata.fromCache ? undefined : new Date().toISOString();
+        const syncedAt =
+          shopSnap.metadata.fromCache || shopSnap.metadata.hasPendingWrites
+            ? undefined
+            : new Date().toISOString();
         onStateUpdater((prev) => ({
           ...prev,
           settings: applyShopSettings(prev, shopData),
           ...(syncedAt ? { lastSyncedAt: syncedAt } : {}),
         }));
-        attachSubcollections();
+        if (
+          shouldAttachShopSubcollections(
+            true,
+            shopSnap.metadata.hasPendingWrites,
+            shopSnap.metadata.fromCache,
+            isOnline,
+          )
+        ) {
+          attachSubcollections();
+        }
       } else if (!shopSnap.metadata.fromCache) {
         detachSubcollections();
       }

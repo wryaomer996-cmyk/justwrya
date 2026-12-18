@@ -28,6 +28,17 @@ export function getShopDocIdForUser(user: { uid: string; email?: string | null }
   return `shop-${safeUid || 'user'}`.slice(0, 128);
 }
 
+export function shouldAttachShopSubcollections(
+  exists: boolean,
+  hasPendingWrites: boolean,
+  fromCache: boolean,
+  isOnline: boolean,
+): boolean {
+  if (!exists || hasPendingWrites) return false;
+  if (isOnline && fromCache) return false;
+  return true;
+}
+
 export function formatRepairNumber(
   year: string,
   sequenceNumber: number,

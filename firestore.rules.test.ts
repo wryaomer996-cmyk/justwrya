@@ -47,3 +47,10 @@ test('Firestore rules enforce per-user shop tenant isolation and safe non-existe
   assert.match(rulesContent, /resource == null && isOwnShopId\(shopId\)/);
   assert.match(rulesContent, /allow create: if isSignedIn\(\) && isValidId\(shopId\) && isValidShop\(incoming\(\)\)\s*&& \(isBootstrappedOwner\(\) \|\| isOwnShopId\(shopId\)\)/);
 });
+
+test('Firestore rules allow own-shop subcollection list only when filtered by ownerUid', () => {
+  const matches = rulesContent.match(
+    /allow list: if isSignedIn\(\) && \(isBootstrappedOwner\(\) \|\| \(isOwnShopId\(shopId\) && resource\.data\.ownerUid == request\.auth\.uid\) \|\| \(resource\.data\.ownerUid == request\.auth\.uid && isShopOwnerOrMember\(shopId\)\)\);/g,
+  );
+  assert.equal(matches?.length, 11, 'Expected all 11 shop subcollections to enforce own-shop + ownerUid list rules');
+});
